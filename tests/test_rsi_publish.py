@@ -268,6 +268,26 @@ class Publication(unittest.TestCase):
         return review.add(1, kind, 'workflow suggestion', 'Review routing.', 'Add a focused regression test.',
                           [{'q': 'PRIVATE QUOTE'}], kind)
 
+    def test_near_duplicate_joins_the_open_issue(self):
+        review.add(1, 'toolkit_fix', 'receipt check: An edit turn ended without the Verdict/Checks/Skipped/Risk block',
+                   'r', 'f', [{'q': 'x'}], 'k1')
+        self.run_publish()
+        twin = review.add(1, 'toolkit_fix', 'verification receipt: The edit turn ended without a verdict, checks run, skipped checks, or risk',
+                          'r', 'f', [{'q': 'y'}], 'k2')
+        result = self.run_publish()
+        self.assertEqual(self.issue_creates, 1)
+        saved = store.read_json(paths.path('proposals', twin['id'] + '.json'))
+        self.assertEqual(saved['github_issue']['state'], 'duplicate')
+        self.assertEqual(saved['github_issue']['url'], self.issues[0]['url'])
+        self.assertEqual(result['suggestions']['duplicates'][0]['id'], twin['id'])
+
+    def test_another_tools_failure_is_never_filed(self):
+        for title in ('preview tool: Preview evaluate timed out at 15s', 'mcp__t3-code preview_wait_for: waitFor timed out',
+                      'playwright screenshot: file access denied'):
+            review.add(1, 'toolkit_fix', title, 'r', 'f', [{'q': 'x'}], title)
+        self.assertEqual(self.run_publish()['suggestions']['published'], [])
+        self.assertEqual(self.issue_creates, 0)
+
     def test_closed_published_issue_stops_autorepair_without_claiming_applied(self):
         proposal = self.suggestion()
         self.run_publish()

@@ -108,7 +108,7 @@ def user_prompt(ctx, prompt: str, sig: list) -> None:
     origin = _signals().origin(prompt)
     if origin == "system":
         return
-    q = text.redact(prompt, 300) if origin == "user" else None
+    q = text.redact(text.strip_attachments(prompt), 300) if origin == "user" else None
     prev = ctx.state.get("tail") if sig and set(sig) & (_signals().NEGATIVE | {"error_paste"}) else None
     feedback = attribution(ctx, prompt, sig)
     record(ctx, "prompt", origin=origin, len=len(prompt or ""), sig=sig, q=q, prev=prev,
