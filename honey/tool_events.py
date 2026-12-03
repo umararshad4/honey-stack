@@ -1,7 +1,8 @@
 """Normalize known host tool envelopes without evaluating commands or wrapper code.
 
 ``supported`` describes adapter coverage, not permission or command safety.
-Unknown response metadata deliberately leaves ``exit_code`` unset.
+Unknown response metadata deliberately leaves ``exit_code`` unset. Codex shell results carry no
+exit code; ``honey.codex_outcomes`` recovers it from the session transcript.
 """
 from __future__ import annotations
 
@@ -60,6 +61,15 @@ def _result(payload):
     if obj is None:
         match = _PROCESS_HEADER.match(value) if isinstance(value, str) else None
         return (int(match['code']) if match and not error else None), duration, error, running
+    # Claude Code reports a non-zero shell exit through PostToolUseFailure, so a completed
+    # PostToolUse Bash envelope (stdout/interrupted, no background task) means exit 0.
+    claude_shell = (payload.get('hook_event_name') == 'PostToolUse' and 'stdout' in obj and 'interrupted' in obj
+                    and not any(k in obj for k in ('exit_code', 'exitCode', 'returncode')))
+    if claude_shell:
+        if obj.get('backgroundTaskId') or obj.get('backgroundedByUser'):
+            return None, duration, error, True
+        error = error or obj.get('interrupted') is True
+        return (None if error else 0), duration, error, False
     # Only unwrap documented result envelopes. In particular, stdout/output is data.
     for _ in range(4):
         running = running or obj.get('session_id') is not None or obj.get('status') in ('running', 'in_progress', 'queued')
