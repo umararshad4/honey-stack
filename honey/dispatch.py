@@ -67,8 +67,10 @@ def session_start(ctx) -> dict:
     body = modes.render(ctx.agent, ctx.state)
     if src == "compact":
         body = modes.COMPACT_PREFIX + body
-        if intent.ledger(ctx.state):
-            body += "\n\nUser asks this session (oldest first), so none are lost to the summary:\n" + intent.ledger(ctx.state)
+        from honey import recall
+        restated = recall.block(ctx.state, intent.ledger(ctx.state))
+        if restated:
+            body += "\n\n" + restated
     parts = [body]
     if ctx.state.get("brief"):
         parts.append(ctx.state["brief"])  # frozen per session: byte-identical on resume/compact (prompt cache)
@@ -156,6 +158,8 @@ def user_prompt(ctx) -> dict:
         else:
             out.append(f"honey RSI did not save that note ({merged}). Tell the user in one line.")
     if org == "user":
+        from honey import recall
+        recall.note_prompt(ctx.state, prompt)
         out.extend(intent.on_prompt(ctx, prompt, sig))
     return hookio.context("UserPromptSubmit", "\n".join(out)) if out else {}
 
