@@ -1,6 +1,6 @@
 ---
 name: upgrade
-description: "Safely upgrade dependencies, patch a CVE, or handle a breaking change or runtime EOL. Use for dependency bumps, audits (osv-scanner/npm audit), vulnerable transitive deps, framework codemods, or lockfile hygiene."
+description: "Use when bumping dependencies, patching a CVE, or handling a breaking change or runtime EOL."
 license: MIT
 metadata:
   reviewed: "2026-10-18"

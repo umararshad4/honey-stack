@@ -1,6 +1,6 @@
 ---
 name: database
-description: "Design schemas, write safe/online migrations, add indexes, fix slow queries and N+1, get transactions and concurrency right. Postgres-first. Use when touching schema, migrations, indexing, query perf, or locking."
+description: "Use when touching schema, migrations, indexes, slow queries, N+1, transactions or locking."
 license: MIT
 metadata:
   reviewed: "2026-10-18"
