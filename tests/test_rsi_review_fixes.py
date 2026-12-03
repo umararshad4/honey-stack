@@ -1,6 +1,7 @@
 """Regressions for the RSI review: reflection retries, notes under lock, redaction, repair undo, instruction autonomy."""
 import contextlib
 import io
+import json
 import os
 import tempfile
 import threading
@@ -123,6 +124,38 @@ class ReflectionQueue(Isolated):
             self.assertEqual(reflect.engine()[0], 'codex')
             self.assertEqual(reflect.call_llm('s', 'u', {}, 0.05)[2], 'codex')
         self.assertEqual(ran, ['/x'])
+
+    def test_every_rsi_job_fails_over_when_the_claude_account_breaks(self):
+        # instructions, guards and radar call call_llm() directly, not reflect_call().
+        ran = []
+
+        def run(cmd, **kw):
+            ran.append(cmd[0])
+            if cmd[0] == '/c':
+                return types.SimpleNamespace(returncode=1, stderr='', stdout=json.dumps(
+                    {'is_error': True, 'result': 'Failed to authenticate: OAuth session expired'}))
+            with open(cmd[cmd.index('-o') + 1], 'w', encoding='utf-8') as f:
+                f.write('{"ok": true}')
+            return types.SimpleNamespace(returncode=0, stdout='', stderr='')
+
+        with mock.dict(os.environ, {'HONEY_FAKE_LLM': ''}), \
+                mock.object(reflect, 'engines', return_value=[('claude', '/c'), ('codex', '/x')]), \
+                mock.object(reflect.subprocess, 'run', side_effect=run):
+            self.assertEqual(reflect.call_llm('s', 'u', {}, 0.05), ({'ok': True}, None, 'codex'))
+            self.assertEqual([n for n, _ in reflect.healthy_engines()], ['codex', 'claude'])
+            ran.clear()
+            reflect.call_llm('s', 'u', {}, 0.05)
+        self.assertEqual(ran, ['/x'])  # the broken account is not retried first while it cools down
+
+    def test_targeted_call_does_not_fail_over(self):
+        def run(cmd, **kw):
+            return types.SimpleNamespace(returncode=1, stderr='', stdout=json.dumps({'is_error': True, 'result': 'boom'}))
+
+        with mock.dict(os.environ, {'HONEY_FAKE_LLM': ''}), \
+                mock.object(reflect, 'engines', return_value=[('claude', '/c'), ('codex', '/x')]), \
+                mock.object(reflect.subprocess, 'run', side_effect=run):
+            with self.assertRaises(RuntimeError):
+                reflect.call_llm('s', 'u', {}, 0.05, only='claude')
 
 
 class NotesUnderLock(Isolated):
