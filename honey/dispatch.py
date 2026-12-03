@@ -228,7 +228,7 @@ def pre_tool(ctx) -> dict:
     if ctx.agent == "codex":
         return {}
     return hookio.context("PreToolUse", "honey guard (advisory): " + reason
-                          + " Proceed only if this is what the user intends.")
+                          + " Nothing was blocked; proceed only if this is what the user intends.")
 
 
 def _record_tool(ctx, event) -> None:
