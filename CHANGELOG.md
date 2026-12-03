@@ -13,6 +13,9 @@ Successful main CI automatically versions and publishes releases. Manual release
 ### Added
 - `stretch` skill (on demand): extreme targets such as 100x faster, half the code, every fixed bug as a test, or every implicit invariant checked, with a locked baseline and guardrails against fake wins.
 
+### Fixed
+- RSI eval-case regex check waits 30s instead of 10s for Node, so a slow Windows runner no longer fails it.
+
 ## [1.5.2] - 2026-11-19
 
 ### Fixed
