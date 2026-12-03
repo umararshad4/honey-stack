@@ -95,3 +95,13 @@ for var, value in (("TMPDIR", "/"), ("TEMP", "C:\\"), ("TMPDIR", "C:")):
     finally:
         os.environ.pop(var) if saved is None else os.environ.__setitem__(var, saved)
 print("guard+modes ok")
+
+# Dangerous words used as data are not commands (#86): only command positions are inspected.
+for data in ["which mkfs.ext4 mke2fs", "grep -rn mkfs src", "rg 'git push --force' docs", "man rm",
+             "git log --grep 'reset --hard'", "rm -rf /tmp/lh-*.json /tmp/serve-base /tmp/cdp-ids.mjs"]:
+    assert check(data) == (None, None), data
+for cmd, sev in [("sudo -u root rm -rf /usr", "deny"), ("env FOO=1 rm -rf ~/x", "deny"), ("timeout 5 rm -rf /etc", "deny"),
+                 ("nohup sudo rm -rf /var/x &", "deny"), ("if true; then rm -rf ~; fi", "deny"), ("echo hi\nrm -rf ~", "deny"),
+                 ("X=1 git clean -fdx", "ask"), ("find / -name x -exec rm -rf {} \\;", "deny"), ("rm -rf /tmp/*", "deny")]:
+    assert check(cmd)[1] == sev, (cmd, check(cmd))
+assert not check(cmd)[0].startswith("Refuses"), "advisory wording: nothing is refused"

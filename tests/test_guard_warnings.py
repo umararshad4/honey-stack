@@ -70,7 +70,8 @@ class GuardWarnings(unittest.TestCase):
         for mode in ('default', 'bypassPermissions'):
             out = self.pretool('claude', command='rm -rf /', mode=mode)['hookSpecificOutput']
             self.assertNotIn('permissionDecision', out)
-            self.assertIn('recursive force deletion', out['additionalContext'])
+            self.assertIn('Recursive force deletion', out['additionalContext'])
+            self.assertIn('Nothing was blocked', out['additionalContext'])
 
 if __name__ == '__main__':
     unittest.main()

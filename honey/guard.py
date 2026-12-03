@@ -81,9 +81,52 @@ def _is_scoped_cleanup(target: str, cwd=None) -> bool:
     for root in _temp_roots() | ({_workspace_root(cwd)} - {None}):
         if path.startswith(root + "/"):  # roots are normalized and never `/`, so this is a strict prefix
             first = path[len(root) + 1:].split("/", 1)[0]
-            if not any(ch in first for ch in "*?["):
+            # `<root>/*` sweeps the whole root; `<root>/lh-*.json` names its own files.
+            if re.sub(r"\[[^\]]*\]|[*?.]", "", first):
                 return True
     return False
+
+
+# Commands that run the command after them. Their own options are skipped; the listed ones take a value.
+_PREFIX_CMDS = {"sudo": {"-u", "-g", "-h", "-p", "-C", "-U", "-r", "-t", "-T", "-D"}, "doas": {"-u", "-C"},
+                "env": {"-u", "-C", "-S"}, "nice": {"-n"}, "ionice": {"-c", "-n", "-p"}, "nohup": set(),
+                "time": {"-f", "-o"}, "command": set(), "exec": {"-a"}, "builtin": set(), "caffeinate": {"-t", "-w"},
+                "stdbuf": {"-i", "-o", "-e"}, "timeout": {"-s", "-k", "--signal", "--kill-after"}, "chrt": set(),
+                "taskset": set(), "unbuffer": set(), "watch": {"-n", "-d"}, "then": set(), "do": set(),
+                "else": set(), "if": set(), "while": set(), "until": set(), "!": set(), "{": set()}
+_ASSIGN = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
+
+
+def _command_positions(segment: list[str]) -> list[int]:
+    """Indices of tokens that run as commands: the first word (after VAR=value assignments and wrappers such
+    as sudo/env/timeout) and the command after find -exec. An argument that merely names a dangerous tool
+    (`which mkfs.ext4`, `grep "rm -rf"`) is data, not a command."""
+    out, i, n = [], 0, len(segment)
+    while i < n:
+        while i < n and _ASSIGN.match(segment[i]):
+            i += 1
+        if i >= n:
+            break
+        out.append(i)
+        base = segment[i].rsplit("/", 1)[-1]
+        if base not in _PREFIX_CMDS:
+            break
+        valued = _PREFIX_CMDS[base]
+        i += 1
+        positional = 1 if base == "timeout" else 0  # timeout DURATION COMMAND
+        while i < n and (segment[i].startswith("-") or (base == "env" and _ASSIGN.match(segment[i]))):
+            i += 2 if segment[i] in valued else 1
+        i += positional
+    for j, tok in enumerate(segment):
+        if tok in ("-exec", "-execdir", "-ok", "-okdir") and j + 1 < n:
+            out.append(j + 1)
+    return sorted(set(out))
+
+
+def _tokens(command: str) -> list[str]:
+    lexer = shlex.shlex(command, posix=True, punctuation_chars=True)
+    lexer.whitespace_split = True
+    return list(lexer)
 
 
 def _split_segments(tokens: list[str]) -> list[list[str]]:
@@ -149,24 +192,24 @@ def _git_is_destructive(args: list[str]) -> str | None:
     if not sub:
         return None
     if sub[0] == "reset" and "--hard" in sub:
-        return "Refuses destructive git reset --hard without explicit human approval."
+        return "Destructive git reset --hard without explicit human approval."
     if sub[0] == "clean":
         flags = "".join(a[1:] for a in sub if a.startswith("-") and not a.startswith("--"))
         if "f" in flags and "d" in flags:
-            return "Refuses destructive git clean -fd[x] without explicit human approval."
+            return "Destructive git clean -fd[x] without explicit human approval."
     if sub[0] == "push":
         if ("--force" in sub or any(a.startswith("-") and not a.startswith("--") and "f" in a[1:] for a in sub)
                 or any(a.startswith("+") and len(a) > 1 for a in sub[1:])):  # +refspec is a force push
-            return "Refuses git push --force without explicit human approval (use --force-with-lease)."
+            return "Git push --force without explicit human approval (use --force-with-lease)."
     if sub[0] == "checkout" and any(a in (".", "*", ":/") for a in sub[1:]):
-        return "Refuses discarding all working-tree changes (git checkout -- .)."
+        return "Discarding all working-tree changes (git checkout -- .)."
     if sub[0] == "restore" and "--staged" not in sub and any(a in (".", "*", ":/") for a in sub[1:]):
-        return "Refuses discarding all working-tree changes (git restore .)."
+        return "Discarding all working-tree changes (git restore .)."
     if sub[0] == "stash" and len(sub) > 1 and sub[1] in ("drop", "clear"):
-        return "Refuses dropping stashed work (git stash drop/clear)."
+        return "Dropping stashed work (git stash drop/clear)."
     flags = "".join(a[1:] for a in sub[1:] if a.startswith("-") and not a.startswith("--"))
     if sub[0] == "branch" and ("D" in flags or (("d" in flags or "--delete" in sub) and ("f" in flags or "--force" in sub))):
-        return "Refuses force-deleting a branch (git branch -D)."
+        return "Force-deleting a branch (git branch -D)."
     return None
 
 
@@ -269,14 +312,14 @@ _MAX_DEPTH = 8
 
 
 def dangerous_reason(command, cwd=None, _depth: int = 0) -> str | None:
-    """Return a block reason if the command is destructive, else None. `cwd` (the tool call's working
+    """Return a warning reason if the command is destructive, else None. `cwd` (the tool call's working
     directory) lets recursive cleanup strictly inside the workspace pass; temp dirs always do."""
     if isinstance(command, (list, tuple)):
         command = " ".join(str(part) for part in command)
     if not isinstance(command, str) or not command.strip():
         return None
     if _depth > _MAX_DEPTH:
-        return "Refuses a command nested too deeply to inspect."
+        return "A command nested too deeply to inspect."
     command, shell_bodies = _split_heredocs(command)
     for body in shell_bodies:
         inner = dangerous_reason(body, cwd, _depth + 1)
@@ -286,24 +329,28 @@ def dangerous_reason(command, cwd=None, _depth: int = 0) -> str | None:
     nospace = compact.replace(" ", "")
 
     if ":(){" in nospace and ":|:" in nospace:
-        return "Refuses fork bomb."
+        return "Fork bomb."
 
     # Redirects to a raw device or a protected system file (reliable on raw text).
     for redirect in re.finditer(r"(?:>\||>>?)\s*(\S+)", compact):
         target = redirect.group(1)
         if DEVICE_RE.search(target):
-            return "Refuses writing directly to a raw block device."
+            return "Writing directly to a raw block device."
         if PROTECTED_WRITE_RE.search(target):
-            return "Refuses overwriting a protected system file."
+            return "Overwriting a protected system file."
 
     try:
-        lexer = shlex.shlex(command, posix=True, punctuation_chars=True)
-        lexer.whitespace_split = True
-        tokens = list(lexer)
+        tokens = _tokens(command)
     except ValueError:
         return _raw_fallback(compact, cwd)
-
-    segments = _split_segments(tokens)
+    # Each line is its own command list. If a quoted value spans lines, the lines cannot be split
+    # safely, so every word is inspected as a possible command (the conservative pre-1.6 behavior).
+    try:
+        segments = [seg for line in command.replace("\\\n", " ").split("\n") for seg in _split_segments(_tokens(line))]
+        positions = _command_positions
+    except ValueError:
+        segments = _split_segments(tokens)
+        positions = lambda segment: range(len(segment))  # noqa: E731
     for seg_index, segment in enumerate(segments):
         # Recurse into interpreter / eval payloads.
         inline = _interp_inline_command(segment)
@@ -318,49 +365,53 @@ def dangerous_reason(command, cwd=None, _depth: int = 0) -> str | None:
                     return inner
 
         fed_by_pipe = seg_index > 0
-        for idx, token in enumerate(segment):
+        for idx in positions(segment):
+            token = segment[idx]
             base = token.rsplit("/", 1)[-1]
             args = segment[idx + 1:]
 
             if base == "rm" and _rm_is_destructive(args, stdin_fed=fed_by_pipe or "xargs" in segment[:idx], cwd=cwd):
-                return "Refuses recursive force deletion of an absolute, home, or root path."
+                return "Recursive force deletion of an absolute, home, or root path."
             if base == "xargs":
                 # xargs rm -rf <stdin> — targets come from the pipe, treat as unsafe.
                 rest = segment[idx + 1:]
                 if rest and rest[0].rsplit("/", 1)[-1] == "rm" and _rm_is_destructive(rest[1:], stdin_fed=True):
-                    return "Refuses xargs rm -rf fed from a pipe."
+                    return "Xargs rm -rf fed from a pipe."
             if base.startswith("mkfs") or base in ("wipefs", "blkdiscard", "shred"):
                 if base != "shred" or any(DEVICE_RE.search(a) for a in args):
-                    return f"Refuses destructive disk operation ({base})."
+                    return f"Destructive disk operation ({base})."
             if base == "dd" and any(a.startswith("of=") and DEVICE_RE.search(a) for a in args):
-                return "Refuses dd writing to a device."
+                return "Dd writing to a device."
             if base == "tee" and any(DEVICE_RE.search(a) for a in args):
-                return "Refuses tee to a raw block device."
-            if base == "find" and "-delete" in args and any(
+                return "Tee to a raw block device."
+            deletes = "-delete" in args or any(
+                a in ("-exec", "-execdir") and k + 1 < len(args) and args[k + 1].rsplit("/", 1)[-1] == "rm"
+                for k, a in enumerate(args))
+            if base == "find" and deletes and any(
                 t in DANGEROUS_RM_TARGETS - {".", "./"} or (_is_abs_or_home(t) and not _is_scoped_cleanup(t, cwd))
                 for t in _find_start_paths(args)
             ):
-                return "Refuses find -delete over an absolute/home/root path."
+                return "Find -delete over an absolute/home/root path."
             if base in ("chmod",) and ("-R" in args or "--recursive" in args) and any(
                 a.endswith("777") or a == "000" for a in args
             ):
-                return "Refuses broad unsafe recursive permission change (chmod -R 777)."
+                return "Broad unsafe recursive permission change (chmod -R 777)."
             if base in ("chown", "chgrp") and ("-R" in args or "--recursive" in args) and any(
                 t in DANGEROUS_RM_TARGETS or (_is_abs_or_home(t) and len(t.rstrip("/").split("/")) <= 2)
                 for t in args if not t.startswith("-")
             ):
-                return f"Refuses recursive ownership change of a system root ({base} -R)."
+                return f"Recursive ownership change of a system root ({base} -R)."
             if base == "git":
                 reason = _git_is_destructive(args)
                 if reason:
                     return reason
             operands = [a for a in args if not a.startswith("-")]  # global options may precede the subcommand
             if base == "terraform" and ("destroy" in operands or any(a in ("-destroy", "--destroy") for a in args)):
-                return "Refuses terraform destroy without explicit human approval."
+                return "Terraform destroy without explicit human approval."
             if base == "kubectl" and "delete" in operands:
-                return "Refuses kubectl delete without explicit human approval."
+                return "Kubectl delete without explicit human approval."
             if base in ("psql", "mysql", "sqlite3", "mongosh") and any(_SQL_DESTRUCTIVE.search(a) for a in args):
-                return f"Refuses destructive SQL (DROP/TRUNCATE) via {base}."
+                return f"Destructive SQL (DROP/TRUNCATE) via {base}."
 
     return None
 
@@ -371,15 +422,15 @@ def _raw_fallback(compact: str, cwd=None) -> str | None:
         words = [w.strip("\"'") for w in piece.split()]
         for idx, word in enumerate(words):
             if word.rsplit("/", 1)[-1] == "rm" and _rm_is_destructive(words[idx + 1:], cwd=cwd):
-                return "Refuses recursive force deletion of a dangerous path."
+                return "Recursive force deletion of a dangerous path."
     patterns = [
-        (r"\bmkfs|\bwipefs|\bblkdiscard", "Refuses destructive disk operation."),
-        (r"\bdd\b.*\bof=/dev/", "Refuses dd writing to a device."),
-        (r"\bgit\b.*\breset\s+--hard\b", "Refuses destructive git reset --hard."),
-        (r"\bgit\b.*\bclean\s+-[a-zA-Z]*f[a-zA-Z]*d", "Refuses destructive git clean."),
-        (r"\bgit\b.*\bpush\b.*(--force\b|\s-[a-zA-Z]*f\b)", "Refuses git push --force."),
-        (r"\bchmod\s+-R\s+777\b", "Refuses broad unsafe permission change."),
-        (r"(?:>>?|>\|)\s*/dev/(r?disk|sd|nvme|hd|vd|mmcblk|loop)", "Refuses writing to a raw block device."),
+        (r"\bmkfs|\bwipefs|\bblkdiscard", "Destructive disk operation."),
+        (r"\bdd\b.*\bof=/dev/", "Dd writing to a device."),
+        (r"\bgit\b.*\breset\s+--hard\b", "Destructive git reset --hard."),
+        (r"\bgit\b.*\bclean\s+-[a-zA-Z]*f[a-zA-Z]*d", "Destructive git clean."),
+        (r"\bgit\b.*\bpush\b.*(--force\b|\s-[a-zA-Z]*f\b)", "Git push --force."),
+        (r"\bchmod\s+-R\s+777\b", "Broad unsafe permission change."),
+        (r"(?:>>?|>\|)\s*/dev/(r?disk|sd|nvme|hd|vd|mmcblk|loop)", "Writing to a raw block device."),
     ]
     for pattern, reason in patterns:
         if re.search(pattern, compact, re.IGNORECASE):
@@ -387,8 +438,8 @@ def _raw_fallback(compact: str, cwd=None) -> str | None:
     return None
 
 
-_ASK_PREFIXES = ("Refuses destructive git", "Refuses git push", "Refuses discarding", "Refuses dropping stashed",
-                 "Refuses force-deleting", "Refuses terraform", "Refuses kubectl", "Refuses destructive SQL")
+_ASK_PREFIXES = ("Destructive git", "Git push", "Discarding", "Dropping stashed",
+                 "Force-deleting", "Terraform", "Kubectl", "Destructive SQL")
 
 
 def check(command, cwd=None):
