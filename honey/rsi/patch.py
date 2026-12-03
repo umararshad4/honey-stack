@@ -109,12 +109,13 @@ def write_case(root: str, skill: str, case: dict) -> str:
     pattern = case.get("reply_regex", "")
     # Reflectors often emit Python's (?i), but plugin eval uses JavaScript.
     pattern = re.sub(r"^\(\?i\)", "", pattern)
+    # Node cold start on a loaded Windows runner can exceed 10s.
     if pattern:
         node = shutil.which("node")
         if not node:
             raise ValueError("node is required to validate evaluator regexes")
         check = subprocess.run([node, "-e", "new RegExp(process.argv[1], 'i')", pattern],
-                               capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=10)
+                               capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=30)
         if check.returncode:
             raise ValueError("invalid evaluator regex: " + pattern[:120])
     name = f"rsi-{skill}-{time.time_ns()}"
