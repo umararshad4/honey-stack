@@ -11,7 +11,7 @@ import time
 # Only what every event needs loads here. Per-event modules (autoupdate, intent, receipt, curate, signals,
 # review, random) import inside their handlers: a tool-call hook runs ~180 times a session, and loading
 # everything up front cost ~30 ms per call.
-from honey import health, hookio, modes, paths, tasks, tool_events
+from honey import codex_outcomes, health, hookio, modes, paths, tasks, tool_events
 from honey.rsi import observe, store, text
 
 EDIT_TOOLS = {"Write", "Edit", "MultiEdit", "NotebookEdit", "apply_patch", "ApplyPatch"}
@@ -135,6 +135,7 @@ def user_prompt(ctx) -> dict:
         return hookio.context("UserPromptSubmit", modes.apply_command(ctx.state, args))
     if ctx.state.get("off"):
         return {}
+    _settle(ctx, final=True)  # a turn whose Stop never fired
     ctx.state["turn"] = ctx.state.get("turn", 0) + 1
     ctx.state["edited"] = ctx.state["nagged"] = False
     ctx.dirty = True
@@ -206,6 +207,17 @@ def pre_tool(ctx) -> dict:
                           + " Proceed only if this is what the user intends.")
 
 
+def _record_tool(ctx, event) -> None:
+    tasks.record_tool(ctx, event)
+    observe.tool_used(ctx, ctx.payload, event)
+
+
+def _settle(ctx, final=False) -> None:
+    """Record held Codex shell events whose exit code the transcript now shows."""
+    for held in codex_outcomes.resolve(ctx, final):
+        _record_tool(ctx, held)
+
+
 def post_tool(ctx) -> dict:
     event = tool_events.normalize(ctx.payload)
     start = ctx.state.get('tool_starts', {}).get(event.get('call_id'))
@@ -229,8 +241,9 @@ def post_tool(ctx) -> dict:
             out = hookio.context("PostToolUse", reason)
     if not ctx.sub:
         _init_state(ctx)
-        tasks.record_tool(ctx, event)
-        observe.tool_used(ctx, ctx.payload, event)
+        _settle(ctx)
+        if not codex_outcomes.defer(ctx, event):
+            _record_tool(ctx, event)
         ctx.dirty = True
         if tool == "Skill" and isinstance(ti, dict) and not out:
             from honey.rsi import curate
@@ -245,6 +258,7 @@ def stop(ctx) -> dict:
     from honey import receipt
     from honey.rsi import signals
     _init_state(ctx)
+    _settle(ctx, final=True)
     msg = ctx.payload.get("last_assistant_message") or ""
     st = signals.classify_stop(msg)
     ctx.state["tail"] = text.redact(msg[-300:], 300)
