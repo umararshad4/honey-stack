@@ -10,6 +10,9 @@ Successful main CI automatically versions and publishes releases. Manual release
 
 ## [Unreleased]
 
+### Added
+- `stretch` skill (on demand): extreme targets such as 100x faster, half the code, every fixed bug as a test, or every implicit invariant checked, with a locked baseline and guardrails against fake wins.
+
 ## [1.5.2] - 2026-11-19
 
 ### Fixed

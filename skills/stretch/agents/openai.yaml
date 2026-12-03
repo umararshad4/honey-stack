@@ -1,0 +1,5 @@
+interface:
+  display_name: "stretch"
+  short_description: "Moonshot targets with guardrails against fake wins"
+policy:
+  allow_implicit_invocation: false
