@@ -25,7 +25,7 @@ class AutoDelivery(unittest.TestCase):
         self.info = {'state':'OPEN','headRefOid':'b'*40,'baseRefOid':'c'*40,'isDraft':False,
             'mergeable':'MERGEABLE','mergeStateStatus':'CLEAN','reviewDecision':'APPROVED',
             'statusCheckRollup':[{'name':f'test ({osname}, {version})','status':'COMPLETED','conclusion':'SUCCESS'}
-                for osname in ('ubuntu-latest','macos-latest') for version in ('3.9','3.12')]}
+                for osname, version in (('ubuntu-24.04','3.9'),('ubuntu-24.04','3.12'),('windows-latest','3.12'))]}
 
     def test_merge_waits_for_all_ci_then_uses_exact_head(self):
         from honey.rsi import delivery
@@ -35,6 +35,17 @@ class AutoDelivery(unittest.TestCase):
             result=delivery.merge(self.p,self.settings)
             self.assertEqual(result['state'],'waiting_checks')
             self.assertFalse(any(c.args[:2]==('pr','merge') for c in gh.call_args_list))
+
+    def test_merge_follows_the_current_ci_matrix(self):
+        from honey.rsi import delivery
+        with patch('honey.rsi.patch._validate_eval'):
+            self.info['statusCheckRollup'] = [{'name':'release','status':'COMPLETED','conclusion':'SKIPPED'}]
+            with patch.object(publish,'gh',return_value=json.dumps(self.info)):
+                self.assertEqual(delivery.merge(self.p,self.settings)['state'],'waiting_checks')  # no test job yet
+            self.info['statusCheckRollup'] = [{'name':'test (windows-latest, 3.12)','status':'COMPLETED','conclusion':'FAILURE'}]
+            with patch.object(publish,'gh',return_value=json.dumps(self.info)):
+                with self.assertRaisesRegex(ValueError,'windows-latest'):
+                    delivery.merge(self.p,self.settings)
 
     def test_successful_merge_pushes_only_tested_tree(self):
         from honey.rsi import delivery
@@ -225,7 +236,7 @@ class Installation(unittest.TestCase):
             'repository':'example/honey','url':'https://github.com/example/honey/pull/1'}}
         info={'state':'OPEN','headRefOid':self.merged,'baseRefOid':base,'isDraft':False,
             'mergeable':'MERGEABLE','mergeStateStatus':'CLEAN','reviewDecision':'APPROVED',
-            'statusCheckRollup':[{'name':n,'status':'COMPLETED','conclusion':'SUCCESS'} for n in delivery.CHECKS]}
+            'statusCheckRollup':[{'name':'test (ubuntu-24.04, 3.12)','status':'COMPLETED','conclusion':'SUCCESS'}]}
         # GitHub read was at base; remote has since advanced to the release.
         with patch.object(publish,'gh',return_value=json.dumps(info)),patch('honey.rsi.patch._validate_eval'):
             with self.assertRaises(RuntimeError):delivery.merge(proposal,self.settings)
@@ -242,7 +253,7 @@ class Installation(unittest.TestCase):
             'repository':'example/honey','url':'https://github.com/example/honey/pull/1'}}
         info={'state':'OPEN','headRefOid':self.merged,'baseRefOid':base,'isDraft':False,
             'mergeable':'MERGEABLE','mergeStateStatus':'CLEAN','reviewDecision':'APPROVED',
-            'statusCheckRollup':[{'name':n,'status':'COMPLETED','conclusion':'SUCCESS'} for n in delivery.CHECKS]}
+            'statusCheckRollup':[{'name':'test (ubuntu-24.04, 3.12)','status':'COMPLETED','conclusion':'SUCCESS'}]}
         with patch.object(publish,'gh',return_value=json.dumps(info)),patch('honey.rsi.patch._validate_eval'):
             result=delivery.merge(proposal,dict(self.settings,base='test-base'))
         self.assertEqual(self.git('ls-remote','origin','refs/heads/test-base').split()[0],result['sha'])

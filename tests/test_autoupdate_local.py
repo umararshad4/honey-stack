@@ -330,6 +330,23 @@ else:
         self.assertFalse((self.cache.parent / "1.1.0").exists())
         self.assertIn("pending_refresh", store.read_json(paths.path("state", "autoupdate.json")))
 
+    def test_moved_checkout_drops_an_obsolete_pending_refresh(self):
+        self.release()
+        (self.root / "fail-refresh").touch()
+        self.assertEqual(autoupdate.run().get("status"), "skipped")
+        (self.root / "fail-refresh").unlink()
+        (self.checkout / "later.txt").write_text("later\n", encoding="utf-8")
+        self.git(self.checkout, "add", "later.txt")
+        self.git(self.checkout, "commit", "-qm", "later local commit")
+        for _ in range(2):
+            state = store.read_json(paths.path("state", "autoupdate.json"))
+            state["checked"] = 0
+            store.write_json(paths.path("state", "autoupdate.json"), state)
+            result = autoupdate.run()
+            self.assertNotIn("changed while plugin refresh was pending", result.get("reason", ""), result)
+        pending = store.read_json(paths.path("state", "autoupdate.json")).get("pending_refresh")
+        self.assertTrue(pending is None or pending["head"] == self.git(self.checkout, "rev-parse", "HEAD"), pending)
+
     def test_local_marketplace_works_without_a_previous_sync(self):
         Path(paths.path("synced.json")).unlink()
         new_head = self.release()

@@ -9,8 +9,9 @@ from pathlib import Path
 from honey import install, paths
 from honey.rsi import patch, publish, review, text
 
-CHECKS = {f'test ({osname}, {version})' for osname in ('ubuntu-latest', 'macos-latest')
-          for version in ('3.9', '3.12')}
+# The CI matrix (runner images, Python versions) changes over time, so the gate follows whatever
+# `test (…)` jobs the workflow reports rather than a fixed list of names that can go stale.
+TEST_JOB = re.compile(r'^test \(.+\)$')
 
 
 def merge(proposal, settings):
@@ -32,12 +33,12 @@ def merge(proposal, settings):
     if info['baseRefOid'] != publication['base_sha']:
         raise ValueError('PR base changed; re-evaluation is required')
     checks = info['statusCheckRollup']
-    for name in CHECKS:
-        matches = [c for c in checks if c['name']==name]
-        if not matches or any(c.get('status')!='COMPLETED' for c in matches):
-            return {'state':'waiting_checks'}
-        if any(c.get('conclusion')!='SUCCESS' for c in matches):
-            raise ValueError('Required CI failed: '+name)
+    tests = [c for c in checks if TEST_JOB.match(c.get('name') or '')]
+    if not tests or any(c.get('status')!='COMPLETED' for c in tests):
+        return {'state':'waiting_checks'}
+    failed = [c['name'] for c in tests if c.get('conclusion')!='SUCCESS']
+    if failed:
+        raise ValueError('Required CI failed: '+', '.join(failed))
     if any(c.get('conclusion') in ('FAILURE','CANCELLED','TIMED_OUT','ACTION_REQUIRED') for c in checks):
         raise ValueError('An additional check failed')
     if any(c.get('status')!='COMPLETED' for c in checks):

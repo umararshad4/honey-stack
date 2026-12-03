@@ -258,6 +258,13 @@ def _run(force: bool) -> dict:
             source, agents = repo, []  # isolated checkout override used in tests
         pending = state.get("pending_refresh")
         resumed = None
+        if (pending and source and source == pending.get("source")
+                and _git(source, "rev-parse", "HEAD").stdout.strip() != pending.get("head")):
+            # The checkout moved on (pull, commit or a newer release), so that refresh is obsolete.
+            # Keeping it skipped every later check forever; start over from the current checkout.
+            state.pop("pending_refresh", None)
+            store.write_json(_state_file(), state)
+            pending = None
         if pending:
             if not source or source != pending["source"]:
                 result = {"status": "skipped", "reason": "local marketplace changed while plugin refresh was pending"}

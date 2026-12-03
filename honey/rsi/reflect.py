@@ -58,10 +58,17 @@ def budget_block(engine: str):
         return "weekly budget"
     if dollar_caps_enabled() and _spent(costs, 30) + b["reflection_usd"] > b["monthly_usd"]:
         return "monthly budget"
-    if engine == "codex" and sum(1 for c in costs if c.get("engine") == "codex" and c.get("ts", "") >= time.strftime(
-            "%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - 7 * 86400))) >= b["codex_runs_per_week"]:
+    if engine == "codex" and _codex_capped(costs, b):
         return "weekly codex run cap"
     return None
+
+
+def _codex_capped(costs=None, b=None) -> bool:
+    costs = store.read_jsonl(paths.path("costs.jsonl")) if costs is None else costs
+    b = budgets() if b is None else b
+    since = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - 7 * 86400))
+    return sum(1 for c in costs if c.get("engine") == "codex" and c.get("ok") is not False
+               and c.get("ts", "") >= since) >= b["codex_runs_per_week"]
 
 
 def engines() -> list:
@@ -99,14 +106,34 @@ def _child_env() -> dict:
 
 
 def call_llm(system: str, user: str, schema: dict, max_usd: float, model: str = "haiku", only: str = None):
-    """(structured_output dict, usd, engine) using the first healthy engine (or just `only`). Raises on failure."""
+    """(structured_output dict, usd, engine). Tries each healthy engine in order (or just `only`).
+
+    Every RSI job shares this failover: an engine whose account fails (expired sign-in, billing,
+    usage limit) is recorded so it moves behind the others for COOLDOWN_HOURS. Raises the last error.
+    """
     if os.environ.get("HONEY_FAKE_LLM"):  # tests: canned reflector output, no paid call
         with open(os.environ["HONEY_FAKE_LLM"], encoding="utf-8") as f:
             return json.load(f), 0.0, "fake"
     found = [e for e in healthy_engines() if only in (None, e[0])]
     if not found:
         raise RuntimeError(f"no {only or 'claude or codex'} CLI found")
-    name, exe = found[0]
+    if only:
+        return _call_engine(*found[0], system, user, schema, max_usd, model)
+    last = None
+    for i, (name, exe) in enumerate(found):
+        if i and name == "codex" and _codex_capped():
+            break
+        try:
+            return _call_engine(name, exe, system, user, schema, max_usd, model)
+        except Exception as e:
+            last = e
+            if _account_error(e):
+                store.append_jsonl(paths.path("costs.jsonl"), {"ts": text.now(), "job": "engine", "engine": name,
+                                                               "usd": None, "ok": False, "err": "account"})
+    raise last
+
+
+def _call_engine(name, exe, system, user, schema, max_usd, model):
     if name == "claude":
         cmd = [exe, "-p", "--model", model, "--tools", "", "--settings", '{"disableAllHooks":true}',
                "--no-session-persistence", "--strict-mcp-config", "--system-prompt", system,
