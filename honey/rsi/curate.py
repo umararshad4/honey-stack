@@ -12,7 +12,11 @@ import time
 from honey import metrics, paths
 from honey.rsi import signals, store, text
 
-BRIEF_MAX = 1100  # keeps rules + brief near 4 KB per session start
+BRIEF_MAX = 1350  # session-start budget (tests/test_hooks.py); the rest match per prompt
+JIT_MAX = 2  # learned rules added to one prompt when its words match their WHEN
+# Words every WHEN clause uses ("the user asks …"); they say nothing about the situation.
+CUE_NOISE = frozenset("user users asks ask asked asking says said wants want tells told request requests message "
+                      "session thread agent assistant answer reply earlier this that whether about".split())
 MAX_ACTIVE_GLOBAL, MAX_ACTIVE_PROJECT, MAX_SKILL_LINES = 25, 10, 12
 STALE_DAYS, ARCHIVE_DAYS, USER_STATED_MULT, CANDIDATE_EXPIRE_DAYS = 30, 90, 2, 45
 MATCH = 0.6
@@ -63,7 +67,20 @@ def split_when_then(s: str):
     return "always", s.strip()
 
 
+def clean_when(when: str) -> str:
+    """The WHEN clause without a repeated leading keyword ("WHEN WHEN the user…")."""
+    return re.sub(r"^(?:\s*(?:when|whenever|if)\b[\s:]*)+", "", when or "", flags=re.I).strip() or (when or "").strip()
+
+
+def clean_then(then: str) -> str:
+    """The THEN clause without a leading THEN or a restated "WHEN … THEN" prefix."""
+    out = re.sub(r"^\s*when\b.{0,160}?\bthen\b[\s:]*", "", then or "", flags=re.I)
+    out = re.sub(r"^(?:\s*then\b[\s:]*)+", "", out, flags=re.I).strip()
+    return out or (then or "").strip()
+
+
 def new_bullet(when, then, scope, kind, source, severity, evidence, status) -> dict:
+    when, then = (when if when == "always" else clean_when(when)), clean_then(then)
     ts = text.now()
     return {"id": text.short_id("b", when + then), "when": when[:120], "then": then[:200], "why": "", "kind": kind,
             "scope": scope, "applicability": "", "keys": text.keywords(when + " " + then, 6), "severity": severity,
@@ -251,8 +268,29 @@ def enforcer_line(b: dict) -> str:
 
 
 def line(b: dict) -> str:
-    when = b["when"]
-    return (f"- {b['then']} [{b['id']}]" if when == "always" else f"- WHEN {when} → {b['then']} [{b['id']}]")
+    when, then = b["when"], clean_then(b["then"])
+    return (f"- {then} [{b['id']}]" if when == "always" else f"- WHEN {clean_when(when)} → {then} [{b['id']}]")
+
+
+def _applies(b: dict, agent: str, project: str) -> bool:
+    return b.get("status") == "active" and b.get("scope") in ("global", "user", f"project:{project}", f"agent:{agent}")
+
+
+def relevant(agent: str, project: str, prompt: str, skip=(), limit: int = JIT_MAX) -> list:
+    """Active rules outside the session brief whose WHEN shares enough words with this prompt."""
+    words = set(text.keywords(prompt, 40)) - CUE_NOISE
+    if len(words) < 2:
+        return []
+    hits = []
+    for b in load():
+        if b.get("id") in skip or b.get("when") == "always" or not _applies(b, agent, project):
+            continue
+        cue = set(text.keywords(clean_when(b.get("when", "")), 12)) - CUE_NOISE
+        shared = len(cue & words)
+        if shared >= 3 or shared >= 2 and shared / max(len(cue), 1) >= 0.5:
+            hits.append((shared, score(b), b))
+    hits.sort(key=lambda h: (h[0], h[1]), reverse=True)
+    return [b for _, _, b in hits[:limit]]
 
 
 def brief(agent: str, project: str) -> tuple:
@@ -263,15 +301,16 @@ def brief(agent: str, project: str) -> tuple:
         for rec in store.read_jsonl(queue):
             _save_note(rows, dict(rec))  # in memory only; drain_pending_notes() persists them under the lock
     active = [b for b in rows if b.get("status") == "active"]
-    scopes = (("global", "user"), (f"project:{project}",), (f"agent:{agent}",))
-    caps = (MAX_ACTIVE_GLOBAL, 5, 5)
+    # The most specific scopes first: a project rule must never lose its slot to global ones.
+    scopes = ((f"project:{project}",), (f"agent:{agent}",), ("global", "user"))
+    caps = (5, 5, MAX_ACTIVE_GLOBAL)
     body, ids, size = [], [], len(BRIEF_HEAD) + len(BRIEF_TAIL)
     for group, cap in zip(scopes, caps):
         picked = sorted((b for b in active if b.get("scope") in group), key=score, reverse=True)[:cap]
         for b in picked:
             ln = line(b) + "\n"
             if size + len(ln) > BRIEF_MAX:
-                continue  # overflow becomes keyword reminders (Phase 2)
+                continue  # overflow is matched per prompt by relevant()
             body.append(ln)
             ids.append(b["id"])
             size += len(ln)
@@ -542,6 +581,10 @@ def maintain() -> dict:
     events = {}
     for b in rows:
         st = b.get("status")
+        if b.get("when") and b["when"] != "always" and clean_when(b["when"]) != b["when"]:
+            b["when"] = clean_when(b["when"])
+        if b.get("then") and clean_then(b["then"]) != b["then"]:
+            b["then"] = clean_then(b["then"])
         if st in ("active", "candidate", "proposed", "stale"):
             attach_enforcer(b)
         last = max(b.get("last_evidence") or "", b.get("last_relevant") or "") or b.get("created", now)
