@@ -38,7 +38,7 @@ def build(key: str, rows: list = None):
     quarantined = any(r.get("xc") for r in rows)
     turns = sum(1 for r in rows if r.get("e") == "prompt")
     state = store.read_json(paths.path("state", "sessions", key + ".json"), {}) or {}
-    injected_ids = state.get("brief_ids") or []
+    injected_ids = list(dict.fromkeys((state.get("brief_ids") or []) + (state.get("jit_ids") or [])))
     ledger = {b["id"]: b for b in curate.load()}
     lines, ids, priority = [], {}, []
     n = 0
@@ -92,7 +92,7 @@ def build(key: str, rows: list = None):
     head = [f"SESSION {key} project={project} turns={turns} quarantined={'yes' if quarantined else 'no'}"]
     if injected_ids:
         head.append("ACTIVE RULES INJECTED: " + " | ".join(
-            f"{i} WHEN {ledger[i]['when']} THEN {ledger[i]['then']}" for i in injected_ids if i in ledger))
+            f"{i} WHEN {curate.clean_when(ledger[i]['when'])} THEN {curate.clean_then(ledger[i]['then'])}" for i in injected_ids if i in ledger))
     kws = set()
     for r in rows:
         kws.update(r.get("kw", []) or [])

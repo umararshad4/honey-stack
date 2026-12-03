@@ -157,7 +157,27 @@ def user_prompt(ctx) -> dict:
             out.append(f"honey RSI did not save that note ({merged}). Tell the user in one line.")
     if org == "user":
         out.extend(intent.on_prompt(ctx, prompt, sig))
+        rules = _matching_rules(ctx, prompt)
+        if rules:
+            out.append(rules)
     return hookio.context("UserPromptSubmit", "\n".join(out)) if out else {}
+
+
+def _matching_rules(ctx, prompt: str) -> str:
+    """Learned rules that did not fit the session brief, added once when this prompt matches their WHEN."""
+    from honey.rsi import curate
+    if ctx.state.get("holdout") or ctx.state.get("rsi_off"):
+        return ""
+    seen = set(ctx.state.get("brief_ids") or []) | set(ctx.state.get("jit_ids") or [])
+    hits = curate.relevant(ctx.agent, ctx.state.get("project", ""), prompt, skip=seen)
+    if not hits:
+        return ""
+    ids = [b["id"] for b in hits]
+    ctx.state["jit_ids"] = (ctx.state.get("jit_ids") or []) + ids
+    ctx.dirty = True
+    observe.record(ctx, "inject", by="honey", hook="UserPromptSubmit", ids=ids)
+    return ("Learned rules that match this message (advisory; the user's current instruction wins):\n"
+            + "\n".join(curate.line(b) for b in hits))
 
 
 def prompt_expansion(ctx) -> dict:
