@@ -58,6 +58,14 @@ please pls ok okay now here there what which who how why where all any some more
 """.split())
 
 
+ATTACHMENT = re.compile(r"\[Attached (?:image|file)s?\b[^\]]*\]|^\s*Attached (?:image|file)s?:.*$", re.I | re.M)
+
+
+def strip_attachments(s: str) -> str:
+    """The prompt without host attachment notices (`[Attached image "image.png" is saved at: …]`)."""
+    return ATTACHMENT.sub(" ", s or "").strip()
+
+
 def keywords(s: str, n: int = 8) -> list:
     words = re.findall(r"[a-z][a-z0-9_+.-]{2,30}", (s or "").lower())
     out = []

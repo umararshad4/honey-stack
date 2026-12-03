@@ -550,8 +550,12 @@ def apply_reflection(result: dict, key: str, ids_map: dict, meta: dict) -> dict:
         ev = _evidence(m.get("evidence"), ids_map, key, quar)
         issue = text.redact(m.get("issue", ""), 180)
         if ev and issue and not text.injection_hit(issue):
-            review.add(1, "toolkit_fix", f"{text.redact(m.get('component', ''), 60)}: {issue}"[:100], issue,
-                       "Investigate the component; propose a minimal fix in /rsi review.", ev, "misfire:" + m.get("component", "") + issue[:60])
+            proposal = review.add(1, "toolkit_fix", f"{text.redact(m.get('component', ''), 60)}: {issue}"[:100], issue,
+                                  "Investigate the component; propose a minimal fix in /rsi review.", ev,
+                                  "misfire:" + m.get("component", "") + issue[:60])
+            if isinstance(proposal, dict) and external_tool(f"{m.get('component', '')} {issue}") and not proposal.get("external"):
+                proposal["external"] = True  # stays in /rsi review; never filed against honey-stack
+                store.write_json(paths.path("proposals", proposal["id"] + ".json"), proposal)
     prof = store.read_json(paths.path("profile.json"), {}) or {}
     for p in (result or {}).get("progress", [])[:6]:
         if _evidence(p.get("evidence"), ids_map, key, quar):
@@ -561,6 +565,15 @@ def apply_reflection(result: dict, key: str, ids_map: dict, meta: dict) -> dict:
             d["last"] = text.now()
     store.write_json(paths.path("profile.json"), prof, sort=True)
     return stats
+
+
+# Another product's tool failed (a host's browser preview, an MCP server, Playwright): not a honey-stack defect.
+EXTERNAL_TOOL = re.compile(r"\bmcp__|\bpreview[_ ](?:evaluate|snapshot|dialog|wait_for|act|open|navigate)|\bplaywright\b"
+                           r"|\bt3[ -]?code\b|\bMCP (?:server|tool)\b|\bwaitFor\b", re.I)
+
+
+def external_tool(s: str) -> bool:
+    return bool(EXTERNAL_TOOL.search(s or ""))
 
 
 def min_sessions() -> int:

@@ -117,7 +117,7 @@ def user_prompt(ctx) -> dict:
     from honey import intent
     from honey.rsi import signals
     _init_state(ctx)
-    prompt = ctx.payload.get("prompt", "") or ""
+    prompt = signals.unwrap(ctx.payload.get("prompt", "") or "")
     org = signals.origin(prompt)
     if org == "system":
         ctx.state["sys_prompts"] = ctx.state.get("sys_prompts", 0) + 1

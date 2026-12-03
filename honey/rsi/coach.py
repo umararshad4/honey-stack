@@ -45,6 +45,11 @@ def skill_status(c: dict) -> str:
     return "watch" if neg else "ok"
 
 
+# Status and timing questions ("how much time?", "why is CI so slow?") recur but are not a task a skill could do.
+META_WORDS = frozenset("time much long taking take takes took progress status done fucking fuck bro still yet "
+                       "going gonna need needed tell know wise percent ".split())
+
+
 def request_clusters(days: int = 30) -> list:
     """Repeated asks with no skill invoked: keyword sets (Jaccard ≥ .5) seen ≥3× across ≥2 sessions."""
     cutoff = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - days * 86400))
@@ -53,12 +58,12 @@ def request_clusters(days: int = 30) -> list:
         rows = store.read_jsonl(fp)
         skill_turns = {r.get("t") for r in rows if r.get("e") == "skill"}
         for r in rows:
-            quote = r.get("q", "")
+            quote = text.strip_attachments(r.get("q", ""))
             keywords = text.keywords(quote)
             if (r.get("e") == "prompt" and r.get("origin") == "user" and not r.get("xc")
                     and r.get("ts", "") >= cutoff and r.get("t") not in skill_turns
                     and quote and signals.origin(quote) == "user" and not text.injection_hit(quote)
-                    and len(keywords) >= 3 and not DELEGATED_REQUEST.search(quote)
+                    and len(set(keywords) - META_WORDS) >= 3 and not DELEGATED_REQUEST.search(quote)
                     and not {"continue", "accept"} & set(signals.classify(quote))
                     and not quote.strip().lower().startswith(("[attached image", "[attached file", "attached image:", "attached file:"))):
                 sid = os.path.basename(fp)[:-6]

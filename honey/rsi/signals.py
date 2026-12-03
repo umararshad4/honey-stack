@@ -8,7 +8,12 @@ import re
 SYSTEM_ORIGIN = re.compile(
     r"^\s*(?:<(?:task-notification|system-reminder|local-command-(?:stdout|stderr|caveat)|bash-(?:input|stdout|stderr)"
     r"|user-prompt-submit-hook|teammate-message|command-(?:name|message|args))\b"
-    r"|Caveat: The messages below were generated|\[Request interrupted|\[SYSTEM NOTIFICATION)", re.I)
+    r"|Caveat: The messages below were generated|\[Request interrupted|\[SYSTEM NOTIFICATION"
+    # Host-generated turns (T3 Code and similar apps): handoffs, side chats, restarts, PR and job notices.
+    r"|This is an app-generated (?:request|message)|Context handoff \(|Note: the T3 server restarted"
+    r"|You are in a side chat beside the main thread|\[T3 Code:|Update on pull request #\d+"
+    r"|Background command completed \(|Continue where you left off\. Your last turn"
+    r"|# Overview\s+Generate \d+ to \d+ hyperpersonalized)", re.I)
 
 NOTE = re.compile(r"^\s*(?:rsi|remember|honey)\s*(?:\((?P<scope>project|codex|claude|skill:[\w:-]{1,60})\))?\s*:\s*(?P<text>.{3,400})", re.I | re.S)
 DIRECTIVE = re.compile(r"^\s*(?:from now on|going forward|in (?:the )?future|always|never|don'?t ever|stop (?:doing|using))\b", re.I)
@@ -96,6 +101,20 @@ def referenced_skills(prompt: str) -> set:
                     r'\bskill\s+([a-z][\w-]*)(?=\s+(?:failed|missed|worked|misfired)\b|[.!?:,]|$)'):
         names.update(re.findall(pattern, prompt or '', re.I))
     return {n.lower() for n in names} - {'the', 'a', 'this', 'that', 'failed', 'worked', 'was', 'is', 'has'}
+
+
+_WRAPPED = re.compile(r"^\s*(?:Context handoff \(|You are in a side chat beside the main thread)")
+_USER_MESSAGE = re.compile(r"\n\s*User message:\s*\n")
+
+
+def unwrap(prompt: str) -> str:
+    """The user's own words from a host wrapper (thread handoff, side chat) that ends in `User message:`."""
+    p = prompt or ""
+    if _WRAPPED.match(p):
+        parts = _USER_MESSAGE.split(p)
+        if len(parts) > 1 and parts[-1].strip():
+            return parts[-1].strip()
+    return p
 
 
 def origin(prompt: str) -> str:

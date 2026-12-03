@@ -137,6 +137,20 @@ def reconcile(settings=None):
     return result
 
 
+DUPLICATE_SIMILARITY = 0.5  # title overlap at which a new suggestion joins an open issue (#92/#93 scored 0.6)
+
+
+def _open_twin(proposal, issues):
+    """An open RSI issue that already describes this suggestion, else None."""
+    title = public_text(proposal.get('title'), 160)
+    for issue in issues:
+        head = re.match(r'^RSI p-[\w-]+: (.*)$', issue['title'])
+        if (head and issue.get('state', 'open') == 'open' and not head.group(1).startswith('New skill suggestion')
+                and text.jaccard(head.group(1), title) >= DUPLICATE_SIMILARITY):
+            return issue
+    return None
+
+
 def suggestions(settings):
     result = {'published': [], 'blocked': []}
     reconciled = reconcile(settings)
@@ -144,8 +158,9 @@ def suggestions(settings):
         result['reconciled'] = reconciled
     if not settings.get('suggestions'):
         return result
+    from honey.rsi import curate
     pending = [p for p in review.pending() if p.get('type') in ('toolkit_fix', 'skill_new', 'upstream_port')
-               and (p.get('github_issue') or {}).get('state') != 'published']
+               and (p.get('github_issue') or {}).get('state') not in ('published', 'duplicate', 'local')]
     pending.sort(key=lambda p: (p.get('github_issue') or {}).get('updated', ''))
     issues = None
     for proposal in pending[:20]:
@@ -160,12 +175,25 @@ def suggestions(settings):
                 # REST pagination avoids search-index lag after an ambiguous create response.
                 pages = json.loads(gh('api', '--paginate', '--slurp',
                                      f'repos/{repo}/issues?state=all&per_page=100'))
-                issues = [{'title': issue['title'], 'url': issue['html_url']}
+                issues = [{'title': issue['title'], 'url': issue['html_url'], 'state': issue.get('state', 'open')}
                           for page in pages for issue in page if 'pull_request' not in issue]
             prefix = 'RSI ' + proposal['id'] + ': '
             found = [issue for issue in issues if issue['title'].startswith(prefix)]
             if len(found) > 1:
                 raise ValueError('Multiple issues already exist for this suggestion')
+            if not found and (proposal.get('external') or curate.external_tool(
+                    f"{proposal.get('title', '')} {proposal.get('rationale', '')}")):
+                proposal['github_issue'] = {'state': 'local', 'reason': 'another tool failed, not honey-stack',
+                                            'updated': text.now()}
+                save(proposal)
+                continue
+            twin = None if found or proposal.get('type') == 'skill_new' else _open_twin(proposal, issues)
+            if twin:
+                proposal['github_issue'] = {'state': 'duplicate', 'repository': repo, 'url': twin['url'],
+                                            'updated': text.now()}
+                save(proposal)
+                result.setdefault('duplicates', []).append({'id': proposal['id'], 'url': twin['url']})
+                continue
             if found:
                 url = found[0]['url']
             else:
