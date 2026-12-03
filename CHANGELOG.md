@@ -10,6 +10,8 @@ Successful main CI automatically versions and publishes releases. Manual release
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-03
+
 ### Added
 - `stretch` skill (on demand): extreme targets such as 100x faster, half the code, every fixed bug as a test, or every implicit invariant checked, with a locked baseline and guardrails against fake wins.
 
@@ -337,7 +339,8 @@ Six production-engineering skills, each with current (2026) reference files, dec
   - `/rsi coach`, `/rsi bootstrap`, the upstream radar, a golden suite and holdout sessions
 - `honey install | uninstall | doctor | sync`: dry-run first, recorded in a manifest, fully reversible.
 
-[Unreleased]: https://github.com/umararshad4/honey-stack/compare/v1.5.2...HEAD
+[Unreleased]: https://github.com/umararshad4/honey-stack/compare/v1.6.0...HEAD
+[1.6.0]: https://github.com/umararshad4/honey-stack/compare/v1.5.2...v1.6.0
 [1.5.2]: https://github.com/umararshad4/honey-stack/compare/v1.5.1...v1.5.2
 [1.5.1]: https://github.com/umararshad4/honey-stack/compare/v1.5.0...v1.5.1
 [1.5.0]: https://github.com/umararshad4/honey-stack/compare/v1.4.1...v1.5.0
