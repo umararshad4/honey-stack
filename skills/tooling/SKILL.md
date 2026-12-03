@@ -1,6 +1,6 @@
 ---
 name: tooling
-description: "Set up repo tooling: monorepo (Turborepo/Nx/pnpm workspaces), micro-frontends, microservices, pre-commit hooks, lint/format/typecheck (Biome/ESLint/Ruff), test wiring and CI."
+description: "Use to set up monorepos, lint/format/typecheck, pre-commit hooks, test wiring or CI."
 license: MIT
 metadata:
   reviewed: "2026-10-18"

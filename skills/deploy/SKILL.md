@@ -1,6 +1,6 @@
 ---
 name: deploy
-description: "Deploy to a cloud or PaaS, write Docker/Kubernetes/Helm/IaC, set up CI/CD, or diagnose a failing deploy. Platform-aware: AWS, GCP, Azure, Vercel/Netlify/Fly/Railway/Render/Cloudflare, Terraform/OpenTofu/Pulumi/CDK."
+description: "Use when deploying, writing Docker/Kubernetes/Helm/IaC or CI/CD, or a deploy fails."
 license: MIT
 metadata:
   reviewed: "2026-10-18"

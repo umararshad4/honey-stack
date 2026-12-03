@@ -1,6 +1,6 @@
 ---
 name: test-design
-description: "Design the test matrix and hard edge cases for a feature before writing tests: equivalence/boundary/decision-table/state/pairwise, data-type and systemic edge-case checklists, property-based tests. Feeds tdd."
+description: "Use to design a test matrix and hard edge cases for a feature before writing tests."
 license: MIT
 metadata:
   reviewed: "2026-10-18"

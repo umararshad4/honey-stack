@@ -1,6 +1,6 @@
 ---
 name: incident
-description: "Respond to a production outage: assess severity, mitigate first (roll back/flip a flag/scale), investigate safely, communicate, write a blameless postmortem. Use when prod is down, degraded, or errors spike."
+description: "Use when production is down, degraded or erroring: mitigate first, then investigate."
 license: MIT
 metadata:
   reviewed: "2026-10-18"

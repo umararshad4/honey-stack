@@ -1,6 +1,6 @@
 ---
 name: observability
-description: "Instrument a service for production: structured logs, metrics (RED/USE), distributed tracing, error tracking, SLOs and alerting. OpenTelemetry-first."
+description: "Use to add logs, metrics, tracing, error tracking, SLOs or alerts to a service."
 license: MIT
 metadata:
   reviewed: "2026-10-18"

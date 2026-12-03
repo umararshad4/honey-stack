@@ -1,6 +1,6 @@
 ---
 name: api-design
-description: "Design or evolve an API: pick REST/GraphQL/gRPC/tRPC, model resources and status codes, version without breaking, RFC 9457 errors, cursor pagination, idempotency, schema-first OpenAPI/proto/GraphQL contracts."
+description: "Use when designing or changing an API: REST/GraphQL/gRPC, errors, pagination, versioning."
 license: MIT
 metadata:
   reviewed: "2026-10-18"
