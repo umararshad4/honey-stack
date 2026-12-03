@@ -10,6 +10,19 @@ Successful main CI automatically versions and publishes releases. Manual release
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-03
+
+### Changed
+- fix(store): retry reads while Windows replaces the file (#104)
+- perf(skills): shorten nine domain skill descriptions (3,470 -> 2,430 chars) (#103)
+- fix(rsi): stop filing host noise and duplicate issues (#87-#93) (#102)
+- fix(guard): warn on real commands only, and say nothing was blocked (#86) (#101)
+- fix(rsi): fail over every RSI job, unstick auto-update, and match the real CI jobs (#100)
+- fix(compact): restate standing instructions, guideline and task status after compaction (#82) (#99)
+- fix(rsi): deliver every relevant learned rule, not the first three (#81) (#98)
+- fix(evidence): recover shell exit codes from both hosts (#94) (#96)
+- feat(frontend): vendor aiforui.dev UI guides alongside web.dev guidance (#95)
+
 ## [1.6.0] - 2026-12-03
 
 ### Added
@@ -339,7 +352,8 @@ Six production-engineering skills, each with current (2026) reference files, dec
   - `/rsi coach`, `/rsi bootstrap`, the upstream radar, a golden suite and holdout sessions
 - `honey install | uninstall | doctor | sync`: dry-run first, recorded in a manifest, fully reversible.
 
-[Unreleased]: https://github.com/umararshad4/honey-stack/compare/v1.6.0...HEAD
+[Unreleased]: https://github.com/umararshad4/honey-stack/compare/v1.7.0...HEAD
+[1.7.0]: https://github.com/umararshad4/honey-stack/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/umararshad4/honey-stack/compare/v1.5.2...v1.6.0
 [1.5.2]: https://github.com/umararshad4/honey-stack/compare/v1.5.1...v1.5.2
 [1.5.1]: https://github.com/umararshad4/honey-stack/compare/v1.5.0...v1.5.1
