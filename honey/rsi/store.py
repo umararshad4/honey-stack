@@ -9,6 +9,10 @@ import time
 from honey import paths
 
 
+WINDOWS = os.name == "nt"
+RETRIES = 40
+
+
 def ensure_dir(p: str) -> str:
     os.makedirs(p, exist_ok=True)
     return p
@@ -16,12 +20,23 @@ def ensure_dir(p: str) -> str:
 
 def replace(src: str, dst: str) -> None:
     """os.replace, retried briefly: Windows refuses to replace a file another process has open."""
-    for attempt in range(40):
+    for attempt in range(RETRIES):
         try:
             os.replace(src, dst)
             return
         except PermissionError:
-            if os.name != "nt" or attempt == 39:
+            if not WINDOWS or attempt == RETRIES - 1:
+                raise
+            time.sleep(0.025)
+
+
+def _open_read(file: str):
+    """open() for reading, retried briefly: Windows refuses to open a file while another process replaces it."""
+    for attempt in range(RETRIES):
+        try:
+            return open(file, encoding="utf-8")
+        except PermissionError:
+            if not WINDOWS or attempt == RETRIES - 1:
                 raise
             time.sleep(0.025)
 
@@ -39,7 +54,7 @@ def append_jsonl(file: str, obj: dict) -> None:
 def read_jsonl(file: str) -> list:
     out = []
     try:
-        with open(file, encoding="utf-8") as f:
+        with _open_read(file) as f:
             for line in f:
                 line = line.strip()
                 if not line:
@@ -84,7 +99,7 @@ def write_jsonl(file: str, rows: list) -> None:
 
 def read_json(file: str, default=None):
     try:
-        with open(file, encoding="utf-8") as f:
+        with _open_read(file) as f:
             return json.load(f)
     except (FileNotFoundError, ValueError):
         return default
