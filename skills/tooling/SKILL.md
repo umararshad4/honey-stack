@@ -11,6 +11,8 @@ metadata:
 
 Set up or standardize the plumbing of a repo. Match what's already there (package manager, existing configs, CI) before adding anything, and reach for the simplest option that fits — most of these are overkill for most projects.
 
+**Quality bar (zero-downtime control room):** Engineer every CI workflow, hook, and build pipeline as if a broken config blocks the entire team—make it deterministic, fast, idempotent, secret-safe, and resilient to cold caches, partial failures, race conditions, and OS differences, then verify it actually runs clean.
+
 ## Default to boring
 - **One modular app in one repo** beats a monorepo, micro-frontends, or microservices for most teams. Add complexity only when a concrete pain justifies it.
 - **Monorepo tooling** (Turborepo) only when multiple shared packages make rebuilds/tests slow. Add Turborepo first (incremental, removable); reach for Nx only at enterprise scale (generators, boundary enforcement); Bazel/Moon only for large polyglot.

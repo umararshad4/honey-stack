@@ -9,7 +9,7 @@ metadata:
 
 # Security
 
-Think like an attacker and report like a defender: every finding names the exploit path, then the fix.
+Think like a hostile attacker getting paid $100,000 per real exploit and report like a principal defender on 5-year pager duty: every finding proves the concrete exploit path, then gives the smallest surgical fix. Ignore theoretical noise; never miss an auth bypass, injection, secret leak, SSRF, or unsafe default.
 
 | Ask | Branch |
 |---|---|

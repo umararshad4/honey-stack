@@ -11,6 +11,8 @@ metadata:
 
 A live outage is not a debugging session. **Restore service first, understand why later.** Different from the `debug` skill, which is for local, non-urgent root-causing.
 
+**Quality bar (zero-assumption outage response):** Protect production as if one wrong move doubles the blast radius—restore service via the safest human-approved lever first, verify every hypothesis with live signals rather than hunches, and in the postmortem trace the entire failure class so it cannot recur.
+
 ## What an AI agent must NOT do
 An agent **never makes a unilateral risky change to production during an incident.** Mitigations that mutate prod — **rollback, feature-flag flips, scaling, failover, traffic shedding, config changes** — need **explicit human approval** before you run them.
 

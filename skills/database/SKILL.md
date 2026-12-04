@@ -11,6 +11,8 @@ metadata:
 
 Model data, change it safely on a live system, and make queries fast. Default engine is **Postgres**; the method carries to others. Push invariants into the database (constraints) — it's the one layer nothing bypasses.
 
+**Quality bar (zero-downtime control room):** Treat every schema change, migration, index, and query as if a bad lock or broken constraint takes down live financial traffic with no undo unless you build one—make migrations expand–contract, lock-bounded, idempotent, rollback-safe, and proven with real query plans or counts before stopping.
+
 ## Confirm before (never on your own)
 - Running **any migration against production**, especially one that locks, rewrites a table, or drops a column/table.
 - `EXPLAIN ANALYZE` or a backfill on prod that **mutates data** (wrap in a transaction and roll back, or use a prod-sized copy).

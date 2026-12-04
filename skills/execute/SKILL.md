@@ -11,6 +11,8 @@ metadata:
 
 Drain the queue to done in one continuous run. The user asked for the work, so do all of it: no "should I continue?", no progress check-ins between items. The checkboxes, the rulings and the final report are the record.
 
+**Quality bar (one-shot satellite launch):** Implement every item as if it is being flashed onto a satellite with zero post-launch patches allowed—no QA bounce-backs, missing states, broken callers, or type mismatches. Trace the full path end-to-end (DB/schema → API → state → UI → loading/empty/error states), verify every path yourself before ticking the box, stay strictly inside scope, and state plainly anything that could not be verified live.
+
 ## 1. Load the queue
 
 Take the first source that exists: what the user named, then unchecked plan tasks (`docs/plans/`), then the ticket frontier (open tickets whose blockers are done), then unchecked items in root `TODO.md`. The user's prompt wins when it conflicts with the queue.

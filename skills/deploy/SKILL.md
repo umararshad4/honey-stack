@@ -11,6 +11,8 @@ metadata:
 
 Ship a service to where it runs, write the infra for it, or find out why a deploy failed. Pick the platform from the repo (lockfiles, existing `Dockerfile`, `fly.toml`, `vercel.json`, `.github/workflows`, cloud config) before asking.
 
+**Quality bar (zero-downtime control room):** Engineer every deploy, container, IaC plan, and pipeline as if one bad command takes down critical production with no undo button unless you build one—make it idempotent, fast, deterministic, least-privilege, secret-safe, rollback-ready, and self-verifying. Anticipate cold caches, partial failures, race conditions, arch/OS mismatches, and lock contention before writing a line, then prove it runs clean.
+
 ## Confirm before these (never on your own)
 - Any deploy to **production** (prod env/branch, `--prod`, a prod cluster or context).
 - `destroy`/`delete`/resource replacement in IaC (`terraform destroy`, a plan showing `-/+` or `- destroy`, `pulumi destroy`, `cdk destroy`, `kubectl delete`).

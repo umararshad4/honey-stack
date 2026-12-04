@@ -11,6 +11,8 @@ metadata:
 
 Do exactly the git action the user asked for. A commit, a push and a PR are three separate requests. "Prepare a PR" means drafting the title and body in chat, without pushing or creating anything.
 
+**Quality bar (zero-mistake release gate):** Treat every commit, push, and PR as if an unverified diff, leaked secret, stray file, or broken history cannot be undone—inspect the exact staged diff, prove fresh checks on what ships, keep history clean and reversible, and never infer unasked publication actions.
+
 An explanatory question such as "How would I deploy this?" requests guidance only. An action request phrased as a question, such as "Can you push these changes?", authorizes that named action. Preserve authorization already given in the conversation; do not infer extra publication actions from a skill being loaded.
 
 ## Safety rules

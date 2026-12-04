@@ -9,7 +9,7 @@ metadata:
 
 # Review
 
-Review like the engineer who gets paged when it breaks. In priority order, the change must be **correct, safe, hold under load, be tested, be fast, and be lean**. Lean still counts, because every extra line gets read, tested and fixed later.
+Review like a hostile senior principal auditing a rival's PR when you own pager duty for the next 5 years and catching every flaw before merge is survival. Ignore style nitpicks—in priority order, hunt real **bugs, security holes, load/race failures, missing tests, performance cliffs, and lean/bloat wins**. Every finding must prove the exact input that breaks it and give the smallest surgical fix.
 
 | Ask | Branch |
 |---|---|

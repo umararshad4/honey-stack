@@ -11,6 +11,8 @@ metadata:
 
 A plan records the decisions the implementer can't make alone: which files, which names and signatures, the spec's exact values, and the check that proves each task. Leave the code out. A plan longer than the code it describes has written the code; a line that decides nothing ("handle edge cases", "TBD", "add validation") is a gap.
 
+**Quality bar (zero-loose-end blueprint):** Design every task so an implementer can ship it in one shot with zero post-launch patches—pin every seam from schema/API through state, UI, loading/empty/error paths, callers, and exact verification commands, while keeping scope tight and leaving zero ambiguity or hand-waving.
+
 ## 1. Pick the branch
 
 | Situation | Output |

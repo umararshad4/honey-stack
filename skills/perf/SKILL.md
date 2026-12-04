@@ -11,6 +11,8 @@ metadata:
 
 Make it faster, but only where it's actually slow. The bottleneck is almost never where intuition says — measure, fix the hot path, prove the win.
 
+**Quality bar (100× scale, half the latency, zero guesses):** Attack performance as if the system must survive 100× today's load at half the latency and half the code—profile and prove the true bottleneck before editing, eliminate wasted work structurally instead of micro-tweaking noise, and prove zero regressions with matched before/after p95/p99 measurements.
+
 Before reporting a measured speedup or choosing between implementations, read [the benchmark checklist](references/benchmark-checklist.md). For stuttering application animations, read [motion performance](../frontend/references/motion-performance.md) and record frames/long tasks on the target device; source inspection alone cannot establish smoothness.
 
 ## Discipline

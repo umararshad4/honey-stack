@@ -11,6 +11,8 @@ metadata:
 
 This is the gate between "I changed it" and "it's done". Prove the claim itself, not a proxy for it.
 
+**Quality bar (hostile red-team verification):** Verify as if you are paid $100,000 for every real bug or missing caller you catch before handback—probe edge cases, negative paths, stale state, auth/data boundaries, and real execution output rather than happy-path proxies. Fix what fails, never bluff an unverified check, and list every real gap plainly in `Skipped` or `Risk`.
+
 For app, CLI or service behavior, first look for the repository's project-local verification skill and feature map. Reuse its launch, doctor, drive and cleanup instructions and select the changed journeys. Missing or stale harness: use `project-verify` when creation/maintenance is requested; a focused verification can still use the repo's existing checks and state the coverage gap. Do not turn every small change into harness creation.
 
 ## Task evidence

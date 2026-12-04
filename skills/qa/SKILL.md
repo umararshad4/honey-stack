@@ -11,6 +11,8 @@ metadata:
 
 Use tester-army/e2e's actual CLI and project MCP server. Start with an existing matching test and the project's command; do not rebuild a working test setup. A check-only request produces findings and evidence. Change application code only when authorized. Respect an explicitly requested runner/browser or host-required tool and label that exception.
 
+**Quality bar (hostile red-team QA):** Attack the changed flow as if you are paid $100,000 for every real bug exposed before the user touches it—stress weird and boundary inputs, empty/extreme data, slow or failing network, rapid double-clicks, stale state, auth boundaries, mobile viewport, mid-flow refresh, and persistence. Surface or fix (when authorized) every real failure and report cold proof of every passing flow and anything untested.
+
 ## Start with the smallest runnable scope
 
 Map the request and changed files to cases and relevant viewports. Create a complete case matrix before the first full run. Keep cases independent so one failure cannot hide another requirement.
