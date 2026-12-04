@@ -11,6 +11,8 @@ metadata:
 
 Match the product that exists before adding to it. A narrow request gets a narrow change with visual parity. A redesign happens only when the user asks for one.
 
+**Quality bar (Apple design review):** Build every surface as if a ruthless design director and hostile accessibility auditor are inspecting it at 400% zoom across a 375px phone and a 4K monitor looking for any excuse to reject it—zero layout shift, zero unwanted scrollbars, zero flicker, crisp hierarchy, full keyboard/focus perfection, instant-feeling motion, and total parity with the existing design system. Verify the rendered page yourself before calling it done.
+
 For every web UI task, consult the current [Vercel Web Interface Guidelines](https://vercel.com/design/guidelines) and the applicable Google web.dev guidance below when planning the change. Use those rules to check the result. Apply them to the affected user journey, including shared components. If a source is unavailable, use the checks below and disclose that the live guidance could not be verified.
 
 ### Google web.dev guidance

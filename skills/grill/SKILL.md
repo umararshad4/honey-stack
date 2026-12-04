@@ -11,6 +11,8 @@ metadata:
 
 Find out what the user actually wants, and why, before anything gets built. Your picture of what they want is usually thinner than it feels. Knowing the why is what lets you make the hundred unmentioned decisions their way.
 
+**Quality bar (founder-level premise interrogation):** Grill as if a single unchallenged assumption will waste a full sprint—verify every code-answerable fact yourself first, challenge weak premises directly, surface non-obvious trade-offs and failure modes upfront, and get sharp decisions with zero filler or hedging.
+
 ## 1. Explore before asking
 
 Read the code, docs, `CONTEXT.md`, ADRs and recent commits for the area. Answer every question the repo can answer from the repo, citing `path:line`. What's left for the user is intent, priorities, taste and product calls.

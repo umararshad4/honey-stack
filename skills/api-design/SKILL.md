@@ -11,6 +11,8 @@ metadata:
 
 Design an API that's hard to misuse and safe to evolve. Choose the style, model it cleanly, and never break a published contract.
 
+**Quality bar (zero-breakage 5-year contract):** Design every endpoint, schema, error envelope, pagination seam, and idempotency boundary as if thousands of external clients depend on it at 100× scale and you cannot break a single caller—keep contracts minimal, unambiguous, backward-compatible, and impossible to misuse.
+
 ## Pick the style
 - **REST** — public/partner APIs, CRUD-ish resources, broad clients, cacheability. Add OpenAPI for the schema.
 - **GraphQL** — client-driven read graphs, mobile/BFF, many screens needing different fields. Cost: N+1, hard HTTP caching, per-field auth, depth-limit DoS.

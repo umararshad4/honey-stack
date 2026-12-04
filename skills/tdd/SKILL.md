@@ -11,6 +11,8 @@ metadata:
 
 Tests verify behavior through the public interface. The code underneath can change entirely and the tests should not care. A test that fails when you rename an internal function was testing implementation.
 
+**Quality bar (mutation-proof tests):** Write every test as if a hostile mutant is actively trying to break production while keeping your suite green—prove each slice fails red for the real missing behavior, passes green with minimal clean code, and catches real edge-case and boundary regressions rather than happy-path theatre.
+
 ## Vertical slices, not horizontal
 
 One test, then the code that passes it, then the next test. Each cycle answers what the previous one taught you.

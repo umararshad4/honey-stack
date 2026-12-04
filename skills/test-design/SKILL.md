@@ -11,6 +11,8 @@ metadata:
 
 Turn a feature into a prioritized list of test cases, including the edge cases most features miss, then hand them to the `tdd` skill to write. This chooses *what* to test; `tdd` writes it and `qa` drives the browser. Finding the bug cheaply is the goal, not maximizing case count.
 
+**Quality bar (hostile bug-bounty matrix):** Design the suite as if you are paid $100,000 for every real defect a test catches before production—prioritize hostile boundaries, illegal state transitions, races, partial failures, auth denials, double submits, and corrupt/empty inputs over redundant happy-path cases.
+
 ## Procedure
 
 1. **Restate the behavior** as testable statements: explicit requirements, implicit invariants ("balance never negative"), and acceptance criteria.

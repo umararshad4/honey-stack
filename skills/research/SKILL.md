@@ -12,6 +12,8 @@ metadata:
 
 Answer one decision or question from sources the reader can inspect. For the actual APIs of already-declared dependencies, use `opensrc`; for wider questions, comparisons, unfamiliar technology or disputed facts, use this workflow. Research does not authorize implementation, account creation or publication.
 
+**Quality bar (founder-briefing memo, zero fluff):** Investigate as if briefing a founder who spots surface-level takes instantly and rejects generic blog summaries—verify primary sources, actual code, and real numbers first, challenge flawed premises directly, and rank non-obvious, coherent breakthroughs by leverage with zero filler or hedging.
+
 ## 1. Frame the decision
 
 Read the user's constraints and relevant project docs. Write the question, the hard exclusions, the date-sensitive claims, and what evidence would settle the decision. An option that fails a hard constraint cannot win the ranking.

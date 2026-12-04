@@ -11,6 +11,8 @@ metadata:
 
 Move dependencies forward without breaking the build or shipping a regression. Upgrade debt compounds, so stay current — but one careful step at a time.
 
+**Quality bar (zero-downtime control room):** Execute every dependency or runtime upgrade as if a silent breaking change takes down production—verify changelogs, peer/transitive ranges, lockfile determinism, and clean rollback paths, isolate majors, and prove the full test, typecheck, lint, and build suite passes green.
+
 ## Safe workflow
 1. **Read first** — the changelog, release notes, and `UPGRADING.md`/migration guide before touching anything. Check `BREAKING CHANGES`.
 2. **One major dependency per PR.** Never batch unrelated majors — you lose the ability to bisect a failure. Patch/minor can be grouped.

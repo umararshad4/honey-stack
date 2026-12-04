@@ -12,6 +12,8 @@ metadata:
 
 Make code easier to change and test by deepening modules: more behavior behind a smaller interface, at a seam where something actually varies. Read `references/vocabulary.md` before the first suggestion and use its terms exactly (module, interface, implementation, depth, seam, adapter, leverage, locality); drifting into "service", "API" or "boundary" blurs what you mean. Domain names come from `CONTEXT.md`. ADRs in `docs/adr/` are settled; reopen one only when the friction is real, and name it ("contradicts ADR-0007, worth reopening because …").
 
+**Quality bar (100× scale, half the code, clean in 5 years):** Design and refactor as if this subsystem must handle 100× today's scale at half the latency and half the lines of code while remaining obvious enough for a new engineer to read in 60 seconds—cut every speculative wrapper, lock every public seam razor-clean, and verify zero regressions across every caller.
+
 | Ask | Branch |
 |---|---|
 | "improve the architecture", "where's the friction", code hard to test or navigate | 1. Find deepening opportunities |

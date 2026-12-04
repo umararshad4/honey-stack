@@ -11,6 +11,8 @@ metadata:
 
 The feedback loop is the skill. With a tight signal that goes red on *this* bug, bisection, hypotheses and instrumentation just consume it. Without one, reading code builds theories, not fixes. Spend disproportionate effort on phase 1.
 
+**Quality bar (forensic autopsy — kill the entire bug class):** Treat this failure like a $10M production outage where you are the last engineer who can trace it. Never patch symptoms or guess: prove the exact root cause from live evidence, sweep every sibling file where the same bug class can hide, fix the shared root cleanly, and prove the fix reproduces and dies permanently under a real red→green test. Zero band-aids, zero assumptions.
+
 Redact secrets in every command, output and artifact you show (`<REDACTED>`). Build loops on environment variables so credentials stay out of the transcript.
 
 ## 1. Build a red loop
