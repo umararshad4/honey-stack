@@ -39,6 +39,7 @@ Work as usual: honey sizes each task and picks the right skill. To steer it, sen
 | Say | What it does |
 |---|---|
 | `honey direct` · `honey balance` · `honey explain` | Concise (default), moderate or detailed replies. Append `default` to save. |
+| `delusional` anywhere in your prompt | Turns on Delusional mode for the current session and adds it to the Honey reply indicator. Aim for ambitious outcomes, pursue the strongest feasible approach, and verify what actually works. Say `honey delusional off` to turn it off. |
 | `honey off` · `honey on` | Pause or resume honey for this session. The safety guard stays on. |
 | `honey status` | Show the active mode. |
 | `remember: when X, Y` | Teach a rule now. Scope it with `(project)`, `(claude)`, `(codex)` or `(skill:<name>)`. |

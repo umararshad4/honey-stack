@@ -137,6 +137,13 @@ def user_prompt(ctx) -> dict:
         return hookio.context("UserPromptSubmit", modes.apply_command(ctx.state, args))
     if ctx.state.get("off"):
         return {}
+    if modes.DELUSIONAL_OFF.fullmatch(prompt):
+        ctx.state.pop("delusional", None)
+        ctx.dirty = True
+        return hookio.context("UserPromptSubmit", "Delusional mode is off for this session. "
+                              f"Begin replies with `{modes.indicator(ctx.state)}`. Confirm briefly.")
+    if modes.DELUSIONAL.search(prompt):
+        ctx.state["delusional"] = True
     _settle(ctx, final=True)  # a turn whose Stop never fired
     ctx.state["turn"] = ctx.state.get("turn", 0) + 1
     ctx.state["edited"] = ctx.state["nagged"] = False
@@ -146,7 +153,7 @@ def user_prompt(ctx) -> dict:
     observe.user_prompt(ctx, prompt, sig)
     tasks.advance(ctx, prompt)
     observe.user_skill_mentions(ctx, prompt)
-    out = []
+    out = [modes.delusional_context(ctx.state)] if ctx.state.get("delusional") else []
     if "note" in sig:
         note = signals.parse_note(prompt)
         b, merged = curate.add_note(note["text"], note["scope"], ctx.agent, ctx.sid, ctx.state.get("project", ""))
