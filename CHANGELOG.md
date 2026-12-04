@@ -10,6 +10,11 @@ Successful main CI automatically versions and publishes releases. Manual release
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-04
+
+### Changed
+- feat(skills): embed role-specific quality bars across workflows (#105)
+
 ## [1.7.0] - 2026-12-03
 
 ### Changed
@@ -352,7 +357,8 @@ Six production-engineering skills, each with current (2026) reference files, dec
   - `/rsi coach`, `/rsi bootstrap`, the upstream radar, a golden suite and holdout sessions
 - `honey install | uninstall | doctor | sync`: dry-run first, recorded in a manifest, fully reversible.
 
-[Unreleased]: https://github.com/umararshad4/honey-stack/compare/v1.7.0...HEAD
+[Unreleased]: https://github.com/umararshad4/honey-stack/compare/v1.8.0...HEAD
+[1.8.0]: https://github.com/umararshad4/honey-stack/compare/v1.7.0...v1.8.0
 [1.7.0]: https://github.com/umararshad4/honey-stack/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/umararshad4/honey-stack/compare/v1.5.2...v1.6.0
 [1.5.2]: https://github.com/umararshad4/honey-stack/compare/v1.5.1...v1.5.2
