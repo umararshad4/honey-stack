@@ -135,13 +135,15 @@ def user_prompt(ctx) -> dict:
         ctx.dirty = True
         observe.record(ctx, "cmd", cmd="honey " + " ".join(args))
         return hookio.context("UserPromptSubmit", modes.apply_command(ctx.state, args))
-    if ctx.state.get("off"):
-        return {}
     if modes.DELUSIONAL_OFF.fullmatch(prompt):
         ctx.state.pop("delusional", None)
         ctx.dirty = True
-        return hookio.context("UserPromptSubmit", "Delusional mode is off for this session. "
-                              f"Begin replies with `{modes.indicator(ctx.state)}`. Confirm briefly.")
+        message = "Delusional mode is off for this session. Confirm briefly."
+        if not ctx.state.get("off"):
+            message += f" Begin replies with `{modes.indicator(ctx.state)}`."
+        return hookio.context("UserPromptSubmit", message)
+    if ctx.state.get("off"):
+        return {}
     if modes.DELUSIONAL.search(prompt):
         ctx.state["delusional"] = True
     _settle(ctx, final=True)  # a turn whose Stop never fired

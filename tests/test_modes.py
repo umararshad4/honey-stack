@@ -60,6 +60,13 @@ class ResponseModes(unittest.TestCase):
             self.assertIn('Delusional mode is off', submit('honey delusional off'))
             self.assertNotIn('Delusional mode is on', submit('Check the export.'))
             self.assertIn('Delusional mode is on', submit('$perf delusional export speed'))
+            submit('honey off')
+            result = submit('honey delusional off')
+            self.assertIn('Delusional mode is off', result)
+            self.assertNotIn('Begin replies', result)
+            self.assertIn('(paused)', submit('honey status'))
+            self.assertNotIn('Delusional mode is on', submit('honey on'))
+
 
     def cli(self, *args, payload=None):
         result = subprocess.run([sys.executable, str(Path(REPO, 'bin/honey')), *args],
