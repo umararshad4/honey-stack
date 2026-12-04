@@ -38,6 +38,36 @@ class ResponseModes(unittest.TestCase):
                 self.assertNotIn('scope=', resumed)
                 self.assertNotIn('process=', resumed)
 
+    def test_delusional_overlay_is_session_local(self):
+        for agent in ('codex', 'claude'):
+            payload = {'session_id': 'moonshot', 'cwd': REPO}
+            def submit(prompt, **extra):
+                return ctx_text(hook(agent, dict(payload, hook_event_name='UserPromptSubmit',
+                                                 prompt=prompt, **extra)))
+
+            badge = '🍯 HONEY · direct · Delusional mode is on'
+            self.assertNotIn(badge, submit('Make it pre_delusional.'))
+            activated = submit('Make this DELUSIONAL and improve export speed.')
+            self.assertIn(badge, activated)
+            self.assertIn('Think outside the box', activated)
+            self.assertIn('aspirational', activated)
+            self.assertIn(badge, submit('Apply the best idea.'))
+            resumed = ctx_text(hook(agent, dict(payload, hook_event_name='SessionStart', source='compact')))
+            self.assertIn(badge, resumed)
+            self.assertIn('aspirational', resumed)
+            self.assertIn('🍯 HONEY · explain · Delusional mode is on', submit('honey explain'))
+            self.assertNotIn('Delusional mode is on', submit('Check the export.', session_id='other'))
+            self.assertIn('Delusional mode is off', submit('honey delusional off'))
+            self.assertNotIn('Delusional mode is on', submit('Check the export.'))
+            self.assertIn('Delusional mode is on', submit('$perf delusional export speed'))
+            submit('honey off')
+            result = submit('honey delusional off')
+            self.assertIn('Delusional mode is off', result)
+            self.assertNotIn('Begin replies', result)
+            self.assertIn('(paused)', submit('honey status'))
+            self.assertNotIn('Delusional mode is on', submit('honey on'))
+
+
     def cli(self, *args, payload=None):
         result = subprocess.run([sys.executable, str(Path(REPO, 'bin/honey')), *args],
                                 input=json.dumps(payload) if payload else '', capture_output=True, text=True, encoding='utf-8')

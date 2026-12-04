@@ -12,6 +12,8 @@ CONTROL = {"off", "on", "status", "default"}
 
 _CMD = re.compile(r"^(?:/(?:honey:)?honey|\$honey|@honey)(?:\s+(?P<args>.+))?$")
 _BARE = re.compile(r"^(?:honey\s+(?P<args>.+)|stop honey)$")
+DELUSIONAL = re.compile(r"\bdelusional\b", re.IGNORECASE)
+DELUSIONAL_OFF = re.compile(r"\s*(?:honey\s+)?delusional\s+off[.!?]?\s*", re.IGNORECASE)
 
 
 def defaults() -> dict:
@@ -76,15 +78,28 @@ def apply_command(state: dict, args: list) -> str:
         cfg.pop("modes", None)
         store.write_json(paths.path("config.json"), cfg)
     line = "HONEY MODE " + selected(state)
+    if state.get("delusional"):
+        line += " · Delusional mode is on"
     if args == ["status"]:
         return line + (" (paused)" if state.get("off") else "") + ". Report this to the user in one line."
     return (line + (" (saved as default)" if persist else " (this session)") + ". Apply from now on. Confirm in one short line.\n"
-            + f"From now on begin every reply with `{indicator(state)}`.\n" + mode_lines(state))
+            + f"From now on begin every reply with `{indicator(state)}`.\n" + mode_lines(state)
+            + ("\n" + delusional_context(state) if state.get("delusional") and not state.get("off") else ""))
 
 
 def indicator(state: dict) -> str:
     """Show the active response mode, including the default."""
-    return "🍯 HONEY · " + selected(state)
+    badge = "🍯 HONEY · " + selected(state)
+    return badge + " · Delusional mode is on" if state.get("delusional") else badge
+
+
+def delusional_context(state: dict) -> str:
+    return (f"Begin the reply with `{indicator(state)}`. "
+            "For each substantive task, imagine a result an order of magnitude better. "
+            "Think outside the box: question a core assumption, look for ideas from other domains, and consider "
+            "whether a different design could deliver a step change. Pursue the strongest feasible option "
+            "within the user's scope and permissions. Treat extreme targets as aspirational, verify actual results, "
+            "and report what remains unproven.")
 
 
 def _skill(agent: str, name: str) -> str:
@@ -108,7 +123,8 @@ def render(agent: str, state: dict, template: str = None) -> str:
     text = re.sub(r"\{s:([\w-]+)\}", lambda m: _skill(agent, m.group(1)), text)
     router = "`$honey`" if agent == "codex" else "`/honey`"
     ask = "`request_user_input`" if agent == "codex" else "`AskUserQuestion`"
-    return text.format(router=router, indicator=indicator(state), mode=selected(state), ask=ask)
+    body = text.format(router=router, indicator=indicator(state), mode=selected(state), ask=ask)
+    return body + "\n\n" + delusional_context(state) if state.get("delusional") else body
 
 
 def mode_lines(state: dict) -> str:
