@@ -15,6 +15,12 @@ Successful main CI automatically versions and publishes releases. Manual release
 - Offline session status with observed hook delivery, saved modes, outstanding checks and next actions.
 - Session-local Delusional CLI controls, durable task constraints, immutable workspace checkpoints, fresh resume and redacted handoffs.
 - Local acceptance report comparison with validated inputs, tied ranks and explicit evidence limits.
+- Explicit task summaries with `--request` and same-workspace constraint preservation when rebinding checks.
+
+### Changed
+
+- More precise session diagnostics and invalid-state reporting, with workflow guidance for checkpoints and handoffs.
+- Publishing reuses the completed platform gate, Windows tests run in shards, and explicit release milestones are validated.
 
 ## [1.9.0] - 2026-12-04
 

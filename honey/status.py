@@ -85,6 +85,10 @@ def format_status(result):
              f"Delivery {observed['delivery']} · coverage {observed['coverage']['status']} · paused {observed['paused']}"]
     task = result['task']
     lines.append('Task ' + ((task['request'] or task['operation']) + ' · ' + task['workspace'] if task else 'none available'))
+    if task:
+        lines.extend('  Constraint: ' + value for value in task['constraints'])
+        checks = ', '.join(row['name'] + ': ' + row['status'] for row in task['check_status'])
+        lines.append('  Checks: ' + (checks or 'none required'))
     for label, values in observed['routing'].items():
         if values:
             lines.append(label.replace('_', ' ').capitalize() + ': ' + ', '.join(values))

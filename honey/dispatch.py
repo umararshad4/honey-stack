@@ -27,7 +27,8 @@ class Ctx:
         self.key = paths.session_key(agent, self.sid)
         self.sub = bool(payload.get("agent_id"))
         self.state_file = paths.path("state", "sessions", self.key + ".json")
-        self.state = store.read_json(self.state_file, None) or {}
+        saved = store.read_json(self.state_file, None)
+        self.state = saved if isinstance(saved, dict) else {}
         self.dirty = False
 
 

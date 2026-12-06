@@ -22,6 +22,8 @@ Pick the branch from the argument:
 
 Read it from the repo, not from memory: `git rev-parse --abbrev-ref HEAD; git status --short; git diff --stat; git log --oneline -10`. Outside git, list the files you edited this session. Take checks from this session's transcript: only commands you ran and whose output you read.
 
+When a Honey task exists, run `honey task handoff` to recover its recorded scope, constraints and current missing checks. Before switching sessions, save that scope with `honey task checkpoint --name NAME`, using a new short lowercase name. Add the name and original workspace to the handoff doc. These commands supplement the live Git checks and the decisions below; they do not replace them. Outside Codex, pass the actual `--agent` and `--session`.
+
 Done when: branch, changed files and check results are in hand.
 
 ### 2. Write the doc
@@ -96,5 +98,7 @@ Done when: drift is listed, or confirmed none.
 ### 3. Resume
 
 Brief the user in at most five lines: goal, state, the next step. Load the suggested skills. Then start next step 1. Stop and ask instead when the status is `blocked` or the drift contradicts the next step.
+
+If the doc names a Honey checkpoint and the workspace matches, restore it with `honey task resume --name NAME --session CURRENT_ID --cwd /actual/project`. A resumed task has no old proof or approvals. Confirm authorization from the current conversation and rerun its required checks; do not mark a saved completion claim as verified.
 
 Done when: next step 1 is underway, or the blocker is named to the user.

@@ -36,6 +36,10 @@ honey task checkpoints --session first
 honey task resume --session second --name public-api --json
 ```
 
-A task holds up to 12 redacted constraints of 1–300 characters. Honey includes them in compaction recall and in the handoff. Handoff JSON includes the workspace, targets, required checks, their current evidence status and verification limits.
+A task holds up to 12 redacted constraints of 1–300 characters. Honey includes them in compaction recall and in the handoff. Rebinding checks with `task set` preserves recorded constraints in the same workspace; passing `--constraint` replaces them and `--clear-constraints` removes them. Moving to another workspace carries none. Handoff JSON includes the workspace, targets, required checks, their current evidence status and verification limits.
+
+Use `honey task set --mode execute --request "Release the parser" --check tests` to record an explicit task summary of 1–300 characters. Honey redacts it before saving. A new summary starts a fresh task and does not carry descriptive approvals from the prior scope.
+
+An explicit task accepts at most 12 required checks and 20 targets. Exceeding either limit fails without changing the task; Honey never silently drops an explicitly declared obligation.
 
 A checkpoint name starts with a lowercase letter and allows up to 39 more lowercase letters, digits or hyphens. Names are immutable within a canonical workspace. Checkpoints live under `HONEY_HOME/state/checkpoints` and contain bounded task scope. Honey refuses linked checkpoint files and directories and targets it cannot reproduce safely. Resume creates a fresh task in the destination session. Its required checks start missing. Rerun them before claiming completion.

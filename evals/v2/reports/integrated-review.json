@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "name": "integrated",
+  "model": "parent-integration",
+  "baseline": "9e33c9f81c626a065a497a6ea556ee52485f4068",
+  "task": "honey-v2-review-all",
+  "delusional": true,
+  "elapsed_seconds": 2.371,
+  "checks": [
+    {
+      "id": "malformed_checkpoint_operation",
+      "status": "passed"
+    },
+    {
+      "id": "no_check_execution_checkpoint",
+      "status": "passed"
+    },
+    {
+      "id": "malformed_handoff_constraints",
+      "status": "passed"
+    },
+    {
+      "id": "huge_integer_elapsed",
+      "status": "passed"
+    },
+    {
+      "id": "symlink_checkpoint_directory",
+      "status": "passed"
+    },
+    {
+      "id": "invalid_task_session",
+      "status": "passed"
+    },
+    {
+      "id": "constraints_in_long_recall",
+      "status": "passed"
+    },
+    {
+      "id": "malformed_rsi_queue",
+      "status": "passed"
+    }
+  ]
+}

@@ -66,7 +66,7 @@ def constraints(values):
     for value in values:
         if not isinstance(value, str) or len(value) > 300:
             raise ValueError('each constraint must be text of at most 300 characters')
-        value = text.redact(value).strip()
+        value = text.redact(' '.join(value.split())).strip()
         if not value:
             raise ValueError('task constraints must contain text')
         cleaned.append(value)
@@ -88,6 +88,10 @@ def create(state, request, mode, operation, cwd, targets=(), checks=None, approv
 def advance(ctx, prompt):
     """Keep explicit continuations; a fresh request starts with no prior proof or authority."""
     old = ctx.state.get('task')
+    if (not isinstance(old, dict) or old.get('mode') not in ('inspect', 'execute')
+            or not isinstance(old.get('checks'), list) or not isinstance(old.get('approved_actions'), list)
+            or any(not isinstance(action, str) for action in old['approved_actions'])):
+        old = None
     if old and STATUS.search(prompt) and not INSPECT.search(prompt):
         return
     explicit = bool(INSPECT.search(prompt))
@@ -294,6 +298,8 @@ def _observed_path(path, observation):
 def _fresh(task, proof, outcomes):
     if not isinstance(proof, dict) or proof.get('success') is not True:
         return False
+    if not isinstance(task.get('cwd'), str) or not os.path.isabs(task['cwd']):
+        return False
     if 'source' in proof:
         from honey import verification
         return verification.valid(task, proof)
@@ -309,14 +315,23 @@ def _fresh(task, proof, outcomes):
 
 
 def missing(state):
-    task = state.get('task') or {}
-    if task.get('mode') != 'execute':
+    if not isinstance(state, dict):
+        return ['invalid-task-record']
+    task = state.get('task')
+    if task is None or isinstance(task, dict) and task.get('mode') == 'inspect':
         return []
+    if not isinstance(task, dict) or task.get('mode') != 'execute':
+        return ['invalid-task-record']
+    checks = task.get('checks')
+    if (not isinstance(checks, list) or not checks or len(checks) > 12
+            or any(not isinstance(name, str) or not NAME.fullmatch(name) for name in checks)):
+        return ['invalid-task-checks']
     evidence = task.get('evidence', {})
     outcomes = task.get('check_outcomes', {})
-    if not isinstance(evidence, dict) or not isinstance(outcomes, dict):
-        return list(task.get('checks', [])) + ['invalid-check-history']
-    pending = [name for name in task.get('checks', []) if not _fresh(task, evidence.get(name), outcomes)]
+    if (not isinstance(evidence, dict) or not isinstance(outcomes, dict)
+            or not isinstance(task.get('targets', []), list)):
+        return list(checks) + ['invalid-check-history']
+    pending = [name for name in checks if not _fresh(task, evidence.get(name), outcomes)]
     if any(status != 'passed' for status in outcomes.values()):
         pending.append('failed-or-incomplete-check')
     if task.get('check_overflow'):
@@ -333,10 +348,13 @@ def main(argv):
     p.add_argument('--name', help='immutable checkpoint name')
     p.add_argument('--mode', choices=['inspect', 'execute'])
     p.add_argument('--cwd', help='bind a task contract to its actual workspace')
+    p.add_argument('--request', help='task set: a nonempty summary of at most 300 characters')
     p.add_argument('--operation', choices=list(CHECKS), default='generic')
     p.add_argument('--target', action='append', default=[])
     p.add_argument('--check', action='append', default=[])
-    p.add_argument('--constraint', action='append', default=[], help='task set: scope to retain across compaction')
+    limits = p.add_mutually_exclusive_group()
+    limits.add_argument('--constraint', action='append', default=[], help='task set: scope to retain across compaction')
+    limits.add_argument('--clear-constraints', action='store_true', help='task set: remove carried constraints')
     p.add_argument('--tool-call')
     p.add_argument('--absent')
     p.add_argument('--present')
@@ -348,8 +366,8 @@ def main(argv):
         file = local.session_file(a.agent, sid) if sid or a.action != 'checkpoints' else None
         if a.name is not None and a.action not in ('checkpoint', 'resume'):
             p.error('--name applies to checkpoint or resume')
-        if a.constraint and a.action != 'set':
-            p.error('--constraint applies to task set')
+        if (a.constraint or a.clear_constraints or a.request is not None) and a.action != 'set':
+            p.error('--constraint, --clear-constraints and --request apply to task set')
         if command and a.action != 'run':
             p.error('commands are accepted only by task run')
         if a.action == 'handoff':
@@ -390,16 +408,26 @@ def _operate(a, file, command):
         if a.action == 'set':
             if not a.mode:
                 raise ValueError('--mode is required')
+            if len(a.check) > 12 or len(a.target) > 20:
+                raise ValueError('a bounded task allows at most 12 required checks and 20 targets')
             if any(not NAME.fullmatch(c) for c in a.check):
                 raise ValueError('check names must be short lowercase identifiers')
             cwd = os.path.abspath(os.path.expanduser(a.cwd)) if a.cwd else (task or {}).get('cwd') or os.getcwd()
             if not os.path.isdir(cwd):
                 raise ValueError('task workspace must be an existing directory')
-            task = create(state, (task or {}).get('request', ''), a.mode, a.operation, cwd,
+            if a.request is not None and (not text.redact(a.request).strip() or len(a.request) > 300):
+                raise ValueError('--request must be nonempty text of at most 300 characters')
+            old_cwd = (task or {}).get('cwd')
+            same_workspace = isinstance(old_cwd, str) and (
+                os.path.normcase(os.path.realpath(old_cwd)) == os.path.normcase(os.path.realpath(cwd)))
+            carried = (task or {}).get('constraints', []) if same_workspace and not a.clear_constraints else []
+            request = a.request if a.request is not None else (task or {}).get('request', '')
+            approved = (task or {}).get('approved_actions', []) if same_workspace and a.request is None else ()
+            task = create(state, request, a.mode, a.operation, cwd,
                           [_absolute(t, cwd) for t in a.target], a.check or None,
-                          (task or {}).get('approved_actions', []),
+                          approved,
                           read_only=a.mode == 'inspect' and (task or {}).get('read_only', False),
-                          task_constraints=a.constraint)
+                          task_constraints=a.constraint or carried)
         elif a.action == 'verify':
             if not task or task.get('mode') != 'execute' or len(a.check) != 1 or a.check[0] not in task['checks']:
                 raise ValueError('choose one required check from an execution task')

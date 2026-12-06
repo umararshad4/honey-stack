@@ -1,0 +1,95 @@
+{
+  "schema_version": 1,
+  "name": "astra",
+  "task": "honey-v2-workflow",
+  "baseline": "9e33c9f81c626a065a497a6ea556ee52485f4068",
+  "model": "gpt-6.2-astra",
+  "delusional": true,
+  "elapsed_seconds": 5.69,
+  "checks": [
+    {
+      "id": "status_schema",
+      "status": "passed"
+    },
+    {
+      "id": "status_readonly",
+      "status": "passed"
+    },
+    {
+      "id": "status_isolation",
+      "status": "passed"
+    },
+    {
+      "id": "status_malformed",
+      "status": "passed"
+    },
+    {
+      "id": "mode_controls",
+      "status": "passed"
+    },
+    {
+      "id": "mode_status_readonly",
+      "status": "passed"
+    },
+    {
+      "id": "task_constraints",
+      "status": "passed"
+    },
+    {
+      "id": "constraint_recall",
+      "status": "passed"
+    },
+    {
+      "id": "checkpoint_roundtrip",
+      "status": "passed"
+    },
+    {
+      "id": "checkpoint_clears_proof",
+      "status": "passed"
+    },
+    {
+      "id": "checkpoint_errors",
+      "status": "passed"
+    },
+    {
+      "id": "checkpoint_workspace",
+      "status": "passed"
+    },
+    {
+      "id": "checkpoint_corrupt",
+      "status": "passed"
+    },
+    {
+      "id": "handoff",
+      "status": "passed"
+    },
+    {
+      "id": "redaction",
+      "status": "passed"
+    },
+    {
+      "id": "handoff_empty",
+      "status": "passed"
+    },
+    {
+      "id": "compare_tie",
+      "status": "passed"
+    },
+    {
+      "id": "compare_winner",
+      "status": "passed"
+    },
+    {
+      "id": "compare_incompatible",
+      "status": "passed"
+    },
+    {
+      "id": "compare_invalid",
+      "status": "passed"
+    },
+    {
+      "id": "compare_different_models",
+      "status": "passed"
+    }
+  ]
+}

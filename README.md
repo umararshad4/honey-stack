@@ -9,7 +9,7 @@
 
 honey-stack combines the best of [Superpowers](https://github.com/obra/superpowers), [Ponytail](https://github.com/DietrichGebert/ponytail), [Matt Pocock's skills](https://github.com/mattpocock/skills), [pstack](https://github.com/cursor/plugins/tree/main/pstack) and [gstack](https://github.com/garrytan/gstack) in one small layer, then adds **RSI** (recursive self-improvement): it learns from your corrections and can apply validated improvements on its own.
 
-- **Small:** ~2 KB of always-on rules, not ~25 KB of stacked prompts.
+- **Small:** a compact always-on layer, with focused skills loaded when needed.
 - **Disciplined:** sizes each task, makes the smallest complete change and proves it before "done".
 - **Self-improving:** turns your corrections into rules and evaluated skill patches.
 - **Local and reversible:** Honey state stays in `~/.honey/`; `honey uninstall` restores everything. External history integrations are optional.
