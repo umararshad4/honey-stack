@@ -130,11 +130,21 @@ def report(agent, session_id=None, now=None):
     version = health.get('runtime_version')
     events = health.get('events')
     events = events if isinstance(events, dict) else {}
+    def rule_ids(key):
+        values = state.get(key)
+        return [value for value in values if isinstance(value, str)][-20:] if isinstance(values, list) else []
+
+    skills = state.get('pending_skills')
+    skills = [item['name'] for item in skills if isinstance(item, dict) and isinstance(item.get('name'), str)
+              ] if isinstance(skills, list) else []
     return {
         'agent': agent, 'session_id': session_id, 'installed': bool(locations), 'installed_paths': locations[:4],
         'enabled': enabled, 'receiving': delivery == 'observed', 'delivery': delivery,
         'last_seen': stamp, 'age_seconds': round(age, 1) if age is not None else None,
         'paused': paused, 'runtime_version': version, 'runtime_version_matches': version == __version__,
+        'delusional_saved': state.get('delusional') is True,
+        'routing': {'brief_rule_ids': rule_ids('brief_ids'), 'prompt_matched_rule_ids': rule_ids('jit_ids'),
+                    'recent_skills_pending_feedback': skills[-5:]},
         'received_events': _count(health.get('received_events')),
         'events': sorted(k for k in events if k in EVENTS),
         'coverage': {'status': coverage, 'supported_events': supported, 'unsupported_events': unsupported,

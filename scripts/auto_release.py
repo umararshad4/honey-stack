@@ -94,17 +94,15 @@ def run(expected):
     published_releases()  # Fail authentication before committing or pushing metadata.
     fallback = '### Changed\n' + '\n'.join('- ' + m.splitlines()[0] for m in messages)
     release.prepare(new, fallback_notes=fallback)
-    # Tests run against the bumped metadata, before any remote state changes.
-    subprocess.run([sys.executable, os.path.join(release.ROOT, 'tests', 'run.py')],
-                   cwd=release.ROOT, check=True)
+    # CI already tested this source revision. Only release metadata may change here.
     if git('rev-parse', 'HEAD') != expected:
-        raise ValueError('HEAD changed during tests; refusing to publish unverified commits')
+        raise ValueError('HEAD changed during release preparation')
     files = ('CHANGELOG.md', release.INIT, *release.JSON_FILES)
     changed = set(git('diff', '--name-only', 'HEAD').splitlines())
     if changed - set(files) or git('ls-files', '--others', '--exclude-standard'):
-        raise ValueError('Tests changed files outside release metadata')
+        raise ValueError('Changes outside release metadata')
     if set(release.versions().values()) != {new}:
-        raise ValueError('Release metadata changed during tests')
+        raise ValueError('Release metadata version mismatch')
     git('add', '--', *files)
     git('commit', '-m', f'release: v{new}', '-m', f'Release-Source: {expected}')
     tag = 'v' + new

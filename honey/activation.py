@@ -42,7 +42,8 @@ def context(agent: str, session=None) -> str:
     saved = store.read_json(paths.path('state', 'sessions', paths.session_key(agent, session) + '.json'), {}) if session else {}
     if not isinstance(saved, dict):
         saved = {}
-    state = {'mode': modes.selected(saved, modes.defaults()['mode'])}
+    state = {'mode': modes.selected(saved, modes.defaults()['mode']),
+             'delusional': saved.get('delusional') is True}
     if saved.get('off'):
         return 'Honey is paused for this session. Honor honey off until the user resumes it.'
     report = health.report(agent, session)
@@ -53,6 +54,9 @@ def context(agent: str, session=None) -> str:
         indicator = modes.indicator(state)
         body = body.replace('`' + indicator + '`', '`' + indicator + ' · hooks unverified`', 1)
         body += '\nGlobal workflow instructions are loaded. Native hook delivery is unverified; do not claim otherwise.'
+        body += ('\nDelusional mode exists as a session overlay. Its keyword trigger requires the native '
+                 'UserPromptSubmit hook. If asked to activate it without hook confirmation, explain that '
+                 'activation is unverified and suggest checking hook status with honey doctor.')
     if not saved.get('rsi_off'):
         brief, _ = curate.brief(agent, saved.get('project') or paths.project_slug(os.getcwd()))
         if brief:

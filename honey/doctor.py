@@ -100,6 +100,10 @@ def main(argv: list) -> int:
             print(f"honey doctor: {args.agent} session {sid or '(not supplied)'}")
             print(f"  installed={result['installed']} enabled={result['enabled']} delivery={result['delivery']} paused={result['paused']}")
             print(f"  adapter coverage={result['coverage']['status']} runtime={result['runtime_version'] or 'unobserved'}")
+            print('  saved Delusional mode=' + ('on' if result['delusional_saved'] else 'off'))
+            for label, values in result['routing'].items():
+                if values:
+                    print('  ' + label.replace('_', ' ') + ': ' + ', '.join(values))
             if args.agent == 'codex':
                 print('  hook trust=' + result['hook_trust']['status'])
             if result['coverage']['unsupported_tools']:

@@ -123,6 +123,11 @@ def user_prompt(ctx) -> dict:
         ctx.state["sys_prompts"] = ctx.state.get("sys_prompts", 0) + 1
         ctx.dirty = True
         return {}  # harness-injected text is never treated as the user talking
+    unfinished_once = ctx.state.pop("delusional_once", None)
+    finished_once = ctx.state.pop("delusional_once_finished", None)
+    expired_once = unfinished_once or finished_once
+    if expired_once:
+        ctx.dirty = True
     m = _RSI_CMD.match(prompt.strip())
     if m:
         ctx.state["rsi_off"] = m.group(1).lower() == "off"
@@ -135,16 +140,32 @@ def user_prompt(ctx) -> dict:
         ctx.dirty = True
         observe.record(ctx, "cmd", cmd="honey " + " ".join(args))
         return hookio.context("UserPromptSubmit", modes.apply_command(ctx.state, args))
-    if modes.DELUSIONAL_OFF.fullmatch(prompt):
-        ctx.state.pop("delusional", None)
-        ctx.dirty = True
-        message = "Delusional mode is off for this session. Confirm briefly."
-        if not ctx.state.get("off"):
+    command = modes.DELUSIONAL_COMMAND.fullmatch(prompt)
+    if command:
+        action = command.group(1).lower()
+        if action == "off":
+            ctx.state.pop("delusional", None)
+            ctx.dirty = True
+        elif action == "on" and not ctx.state.get("off"):
+            ctx.state["delusional"] = True
+            ctx.dirty = True
+        setting = "on" if ctx.state.get("delusional") else "off"
+        message = f"Delusional mode is {setting} for this session. Confirm briefly."
+        if ctx.state.get("off"):
+            message += " Honey is paused. Say `honey on` to resume."
+        elif action == "on":
+            message += "\n" + modes.delusional_context(ctx.state)
+        else:
             message += f" Begin replies with `{modes.indicator(ctx.state)}`."
         return hookio.context("UserPromptSubmit", message)
     if ctx.state.get("off"):
         return {}
-    if modes.DELUSIONAL.search(prompt):
+    typo = modes.DELUSIONAL_TYPO.fullmatch(prompt)
+    once = modes.DELUSIONAL_ONCE.match(prompt)
+    if once:
+        ctx.state["delusional_once"] = True
+        prompt = prompt[once.end():]
+    elif not typo and modes.requests_delusional(prompt):
         ctx.state["delusional"] = True
     _settle(ctx, final=True)  # a turn whose Stop never fired
     ctx.state["turn"] = ctx.state.get("turn", 0) + 1
@@ -155,7 +176,11 @@ def user_prompt(ctx) -> dict:
     observe.user_prompt(ctx, prompt, sig)
     tasks.advance(ctx, prompt)
     observe.user_skill_mentions(ctx, prompt)
-    out = [modes.delusional_context(ctx.state)] if ctx.state.get("delusional") else []
+    out = [modes.delusional_context(ctx.state)] if ctx.state.get("delusional") or once else []
+    if expired_once and not out:
+        out.append(f"One-turn Delusional mode ended. Begin the reply with `{modes.indicator(ctx.state)}`.")
+    if typo:
+        out.append("The keyword is spelled `delusional`. Suggest correcting the command. The setting has not changed.")
     if "note" in sig:
         note = signals.parse_note(prompt)
         b, merged = curate.add_note(note["text"], note["scope"], ctx.agent, ctx.sid, ctx.state.get("project", ""))
@@ -291,6 +316,8 @@ def stop(ctx) -> dict:
     from honey import receipt
     from honey.rsi import signals
     _init_state(ctx)
+    if ctx.state.pop("delusional_once", None):
+        ctx.state["delusional_once_finished"] = True
     _settle(ctx, final=True)
     msg = ctx.payload.get("last_assistant_message") or ""
     st = signals.classify_stop(msg)

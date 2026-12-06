@@ -89,6 +89,17 @@ class GlobalActivation(unittest.TestCase):
                 self.assertIn('hooks unverified', activation.context('codex'))
                 self.assertEqual(json.loads(state.read_text(encoding="utf-8")), value)
 
+    def test_bootstrap_keeps_saved_delusional_mode_and_labels_unverified_hooks(self):
+        home = self.root / '.honey'
+        state = home / 'state/sessions/codex-probe.json'
+        state.parent.mkdir(parents=True)
+        state.write_text('{"delusional": true}', encoding="utf-8")
+        with patch.dict(os.environ, HONEY_HOME=str(home), CODEX_THREAD_ID='probe'):
+            body = activation.context('codex')
+        self.assertIn('`🍯 HONEY · direct · Delusional mode is on · hooks unverified`', body)
+        self.assertNotIn('`🍯 HONEY · direct · Delusional mode is on`', body)
+        self.assertIn('Think outside the box', body)
+
     def test_recent_heartbeat_with_disabled_plugin_or_old_runtime_is_unverified(self):
         home = self.root / '.honey'
         state = home / 'state/sessions/codex-probe.json'

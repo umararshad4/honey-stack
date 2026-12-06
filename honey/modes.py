@@ -13,7 +13,19 @@ CONTROL = {"off", "on", "status", "default"}
 _CMD = re.compile(r"^(?:/(?:honey:)?honey|\$honey|@honey)(?:\s+(?P<args>.+))?$")
 _BARE = re.compile(r"^(?:honey\s+(?P<args>.+)|stop honey)$")
 DELUSIONAL = re.compile(r"\bdelusional\b", re.IGNORECASE)
-DELUSIONAL_OFF = re.compile(r"\s*(?:honey\s+)?delusional\s+off[.!?]?\s*", re.IGNORECASE)
+DELUSIONAL_COMMAND = re.compile(
+    r"\s*(?:(?:honey|/(?:honey:)?honey|\$honey|@honey)\s+)?"
+    r"delusional(?:\s+mode)?\s+(on|off|status)[.!?]?\s*", re.IGNORECASE)
+DELUSIONAL_ONCE = re.compile(r"^\s*(?:honey\s+)?delusional\s+once\s*:\s*(?=\S)", re.IGNORECASE)
+DELUSIONAL_TYPO = re.compile(
+    r"\s*(?:honey\s+)?(?:deluionsal|delusiona)\s+(?:mode(?:\s+on)?|on|off|status)[.!?]?\s*", re.IGNORECASE)
+
+
+def requests_delusional(prompt: str) -> bool:
+    # Ignore quoted examples and fenced text. Keep the existing inline shortcut.
+    unquoted = re.sub(r'```[\s\S]*?(?:```|\Z)|`[^`]*`|"[^"]*"|^\s*>[^\n]*', '', prompt, flags=re.MULTILINE)
+    inquiry = re.match(r"\s*(?:what|why|how|is|does|can you explain|explain)\b", unquoted, re.IGNORECASE)
+    return not inquiry and bool(DELUSIONAL.search(unquoted))
 
 
 def defaults() -> dict:
@@ -90,16 +102,25 @@ def apply_command(state: dict, args: list) -> str:
 def indicator(state: dict) -> str:
     """Show the active response mode, including the default."""
     badge = "🍯 HONEY · " + selected(state)
-    return badge + " · Delusional mode is on" if state.get("delusional") else badge
+    if state.get("delusional"):
+        return badge + " · Delusional mode is on"
+    return badge + " · Delusional mode is on (this turn)" if state.get("delusional_once") else badge
+
+
+DELUSIONAL_GUIDANCE = (
+            "For substantive work, name the outcome that matters and imagine a 10x improvement or a qualitatively "
+            "better result. Think outside the box: identify the assumption or bottleneck setting the ceiling. "
+            "Compare the straightforward approach with materially different options: eliminate a step, change the "
+            "design, or borrow a technique from another domain. Use a small experiment or prototype when it could "
+            "change the decision. Choose by user impact, evidence, complexity and reversibility. Carry the strongest "
+            "feasible option through within the user's scope and permissions. Keep simple tasks simple. "
+            "When a target is measurable, record a baseline and compare against it using the same conditions. "
+            "If a bold idea fails its probe, use what you learned and move to the next feasible option. "
+            "Treat extreme targets as aspirational, verify actual results, and report what remains unproven.")
 
 
 def delusional_context(state: dict) -> str:
-    return (f"Begin the reply with `{indicator(state)}`. "
-            "For each substantive task, imagine a result an order of magnitude better. "
-            "Think outside the box: question a core assumption, look for ideas from other domains, and consider "
-            "whether a different design could deliver a step change. Pursue the strongest feasible option "
-            "within the user's scope and permissions. Treat extreme targets as aspirational, verify actual results, "
-            "and report what remains unproven.")
+    return f"Begin the reply with `{indicator(state)}`. " + DELUSIONAL_GUIDANCE
 
 
 def _skill(agent: str, name: str) -> str:
@@ -124,7 +145,7 @@ def render(agent: str, state: dict, template: str = None) -> str:
     router = "`$honey`" if agent == "codex" else "`/honey`"
     ask = "`request_user_input`" if agent == "codex" else "`AskUserQuestion`"
     body = text.format(router=router, indicator=indicator(state), mode=selected(state), ask=ask)
-    return body + "\n\n" + delusional_context(state) if state.get("delusional") else body
+    return body + "\n\n" + DELUSIONAL_GUIDANCE if state.get("delusional") or state.get("delusional_once") else body
 
 
 def mode_lines(state: dict) -> str:

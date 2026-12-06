@@ -46,6 +46,14 @@ class ResponseModes(unittest.TestCase):
                                                  prompt=prompt, **extra)))
 
             badge = '🍯 HONEY · direct · Delusional mode is on'
+            self.assertNotIn(badge, submit('What is delusional mode?'))
+            self.assertNotIn(badge, submit('Document `delusional mode` in the README.'))
+            self.assertIn('Delusional mode is off', submit('honey delusional status'))
+            self.assertIn('spelled `delusional`', submit('deluionsal mode'))
+            self.assertIn('(this turn)', submit('honey delusional once: speed up exports'))
+            hook(agent, dict(payload, hook_event_name='Stop'))
+            self.assertIn('One-turn Delusional mode ended', submit('Check the export.'))
+            self.assertIn('Delusional mode is off', submit('honey delusional status'))
             self.assertNotIn(badge, submit('Make it pre_delusional.'))
             activated = submit('Make this DELUSIONAL and improve export speed.')
             self.assertIn(badge, activated)
@@ -66,6 +74,7 @@ class ResponseModes(unittest.TestCase):
             self.assertNotIn('Begin replies', result)
             self.assertIn('(paused)', submit('honey status'))
             self.assertNotIn('Delusional mode is on', submit('honey on'))
+            self.assertIn('Delusional mode is on', submit('honey delusional on'))
 
 
     def cli(self, *args, payload=None):

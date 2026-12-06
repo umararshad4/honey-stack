@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Run tests/test_*.py in parallel, each in its own interpreter with a throwaway HONEY_HOME.
 
-Usage: python3 tests/run.py [-j N] [--changed [BASE]] [name ...]
+Usage: python3 tests/run.py [-j N] [--shard INDEX/TOTAL] [--changed [BASE]] [name ...]
   name        run only these tests (`guard` matches test_guard*.py)
   --changed   run only tests affected by changes vs BASE (default origin/main) plus the working tree;
               anything under tests/helpers.py, tests/run.py or an unmapped honey/ module runs everything
@@ -124,6 +124,7 @@ def affected(tests, files):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("-j", "--jobs", type=int, default=os.cpu_count() or 4)
+    ap.add_argument("--shard", metavar="INDEX/TOTAL", help="Run one of several disjoint test shards")
     ap.add_argument("--changed", nargs="?", const="origin/main", metavar="BASE")
     ap.add_argument("names", nargs="*")
     a = ap.parse_args()
@@ -144,6 +145,16 @@ def main():
     # Heaviest units first so the slowest ones don't start last and stretch the wall time.
     work = sorted(units(tests), key=lambda u: u[2], reverse=True)
 
+    if a.shard:
+        match = re.fullmatch(r"([1-9][0-9]*)/([1-9][0-9]*)", a.shard)
+        if not match:
+            ap.error("--shard must be INDEX/TOTAL (one-based)")
+        index, total = map(int, match.groups())
+        if not 1 <= index <= total <= len(work):
+            ap.error("--shard must select a nonempty partition of the test units")
+        work = work[index - 1::total]
+        print(f"shard {a.shard}: {len(work)} test processes")
+
     start, failed = time.monotonic(), []
     with cf.ThreadPoolExecutor(max_workers=max(1, a.jobs)) as pool:
         for label, r, secs in pool.map(run_one, work):
@@ -153,7 +164,8 @@ def main():
                 failed.append((label, r))
     for label, r in failed:
         print(f"\n--- {label} ---\n" + (r.stdout + r.stderr)[-3000:])
-    total = f"{len(tests)} files ({len(work)} processes) in {time.monotonic() - start:.1f}s"
+    scope = f"shard {a.shard}, {len(work)} processes" if a.shard else f"{len(tests)} files ({len(work)} processes)"
+    total = f"{scope} in {time.monotonic() - start:.1f}s"
     print(f"python {sys.version.split()[0]}: {'all passed' if not failed else f'{len(failed)} failed'} ({total})")
     return 1 if failed else 0
 

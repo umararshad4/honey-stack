@@ -159,27 +159,31 @@ class AutomaticRelease(unittest.TestCase):
                 auto_release.run(self.expected)
         self.assertEqual(self.git('rev-parse', 'HEAD'), self.expected)
 
-    def test_tests_mutating_source_block_release(self):
-        self.write('tests/run.py', 'from pathlib import Path\nPath("feature.txt").write_text("modified", encoding="utf-8")\n')
-        self.git('commit', '-qam', 'test: change source'); self.git('push', '-q', 'origin', 'main')
-        expected = self.git('rev-parse', 'HEAD')
-        with self.assertRaisesRegex(ValueError, 'outside release metadata'):
-            auto_release.run(expected)
-        self.assertEqual(self.git('ls-remote', 'origin', 'refs/heads/main').split()[0], expected)
+    def test_preparation_mutating_source_blocks_release(self):
+        prepare = release.prepare
+
+        def mutate(*args, **kwargs):
+            prepare(*args, **kwargs)
+            self.write('feature.txt', 'unexpected change')
+
+        with patch.object(release, 'prepare', side_effect=mutate):
+            with self.assertRaisesRegex(ValueError, 'outside release metadata'):
+                auto_release.run(self.expected)
+        self.assertEqual(self.git('ls-remote', 'origin', 'refs/heads/main').split()[0], self.expected)
         self.assertEqual(self.git('tag', '--list'), 'v1.2.3')
 
-    def test_tests_committing_source_block_release(self):
-        self.write('tests/run.py', '''from pathlib import Path
-import subprocess
-Path("feature.txt").write_text("changed during tests", encoding="utf-8")
-subprocess.run(["git", "add", "feature.txt"], check=True)
-subprocess.run(["git", "commit", "-qm", "unverified change"], check=True)
-''')
-        self.git('commit', '-qam', 'test: committed mutation'); self.git('push', '-q', 'origin', 'main')
-        expected = self.git('rev-parse', 'HEAD')
-        with self.assertRaisesRegex(ValueError, 'HEAD changed during tests'):
-            auto_release.run(expected)
-        self.assertEqual(self.git('ls-remote', 'origin', 'refs/heads/main').split()[0], expected)
+    def test_preparation_committing_source_blocks_release(self):
+        prepare = release.prepare
+
+        def mutate(*args, **kwargs):
+            prepare(*args, **kwargs)
+            self.write('feature.txt', 'unexpected change')
+            self.git('commit', '-qam', 'unverified change')
+
+        with patch.object(release, 'prepare', side_effect=mutate):
+            with self.assertRaisesRegex(ValueError, 'HEAD changed during release preparation'):
+                auto_release.run(self.expected)
+        self.assertEqual(self.git('ls-remote', 'origin', 'refs/heads/main').split()[0], self.expected)
         self.assertEqual(self.git('tag', '--list'), 'v1.2.3')
         self.assertEqual(self.created, [])
 
@@ -191,15 +195,12 @@ subprocess.run(["git", "commit", "-qm", "unverified change"], check=True)
         self.assertEqual(self.git('tag', '--list'), 'v1.2.3')
         self.assertEqual(self.created, [])
 
-    def test_failed_tests_never_push_metadata_or_tag(self):
-        self.write('tests/run.py', 'raise SystemExit(1)\n')
-        self.git('commit', '-qam', 'test: fail'); self.git('push', '-q', 'origin', 'main')
-        expected = self.git('rev-parse', 'HEAD')
-        with self.assertRaises(subprocess.CalledProcessError):
-            auto_release.run(expected)
-        self.assertEqual(self.git('ls-remote', 'origin', 'refs/heads/main').split()[0], expected)
-        self.assertEqual(self.git('tag', '--list'), 'v1.2.3')
-        self.assertEqual(self.created, [])
+    def test_release_does_not_repeat_ci_suite(self):
+        self.write('tests/run.py', 'raise SystemExit("CI suite should not run again")\n')
+        self.git('commit', '-qam', 'test: detect duplicate suite')
+        self.git('push', '-q', 'origin', 'main')
+        result = auto_release.run(self.git('rev-parse', 'HEAD'))
+        self.assertEqual(result['tag'], 'v1.3.0')
 
     def test_atomic_push_rejects_racing_main_without_orphan_tag(self):
         import shlex
