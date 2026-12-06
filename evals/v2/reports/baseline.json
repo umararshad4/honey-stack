@@ -1,0 +1,113 @@
+{
+  "schema_version": 1,
+  "name": "baseline",
+  "task": "honey-v2-workflow",
+  "baseline": "ca7fee1",
+  "model": "baseline",
+  "delusional": true,
+  "elapsed_seconds": 1.038,
+  "checks": [
+    {
+      "id": "status_schema",
+      "status": "failed",
+      "detail": "(2, '', 'unknown command status\\n')"
+    },
+    {
+      "id": "status_readonly",
+      "status": "failed",
+      "detail": "(2, '', 'unknown command status\\n')"
+    },
+    {
+      "id": "status_isolation",
+      "status": "failed",
+      "detail": "(2, '', 'unknown command status\\n')"
+    },
+    {
+      "id": "status_malformed",
+      "status": "failed",
+      "detail": "(2, '', 'unknown command status\\n')"
+    },
+    {
+      "id": "mode_controls",
+      "status": "failed",
+      "detail": "(2, '', 'unknown command delusional\\n')"
+    },
+    {
+      "id": "mode_status_readonly",
+      "status": "failed",
+      "detail": "(2, '', 'unknown command delusional\\n')"
+    },
+    {
+      "id": "task_constraints",
+      "status": "failed",
+      "detail": "(2, '', 'usage: honey task [-h] [--agent {claude,codex}] [--session SESSION] [--json]\\n                  [--mode {inspect,execute}] [--cwd CWD]\\n                  [--operation {code,generic,uninstall,startup}]\\n                  [--target TARGET] [--check CHECK] [--tool-call TOOL_CALL]\\n                  [--absent ABSENT] [--present PRESENT]\\n                  {status,set,verify,run}\\nhoney task: error: unrecognized arguments: --constraint Preserve the public API --constraint Windows still needs validation\\n')"
+    },
+    {
+      "id": "constraint_recall",
+      "status": "failed",
+      "detail": "(2, '', 'usage: honey task [-h] [--agent {claude,codex}] [--session SESSION] [--json]\\n                  [--mode {inspect,execute}] [--cwd CWD]\\n                  [--operation {code,generic,uninstall,startup}]\\n                  [--target TARGET] [--check CHECK] [--tool-call TOOL_CALL]\\n                  [--absent ABSENT] [--present PRESENT]\\n                  {status,set,verify,run}\\nhoney task: error: unrecognized arguments: --constraint Preserve the public API --constraint Windows still needs validation\\n')"
+    },
+    {
+      "id": "checkpoint_roundtrip",
+      "status": "failed",
+      "detail": "(2, '', 'usage: honey task [-h] [--agent {claude,codex}] [--session SESSION] [--json]\\n                  [--mode {inspect,execute}] [--cwd CWD]\\n                  [--operation {code,generic,uninstall,startup}]\\n                  [--target TARGET] [--check CHECK] [--tool-call TOOL_CALL]\\n                  [--absent ABSENT] [--present PRESENT]\\n                  {status,set,verify,run}\\nhoney task: error: unrecognized arguments: --constraint Preserve the public API --constraint Windows still needs validation\\n')"
+    },
+    {
+      "id": "checkpoint_clears_proof",
+      "status": "failed",
+      "detail": "(2, '', 'usage: honey task [-h] [--agent {claude,codex}] [--session SESSION] [--json]\\n                  [--mode {inspect,execute}] [--cwd CWD]\\n                  [--operation {code,generic,uninstall,startup}]\\n                  [--target TARGET] [--check CHECK] [--tool-call TOOL_CALL]\\n                  [--absent ABSENT] [--present PRESENT]\\n                  {status,set,verify,run}\\nhoney task: error: unrecognized arguments: --constraint Preserve the public API --constraint Windows still needs validation\\n')"
+    },
+    {
+      "id": "checkpoint_errors",
+      "status": "failed",
+      "detail": "(2, '', 'usage: honey task [-h] [--agent {claude,codex}] [--session SESSION] [--json]\\n                  [--mode {inspect,execute}] [--cwd CWD]\\n                  [--operation {code,generic,uninstall,startup}]\\n                  [--target TARGET] [--check CHECK] [--tool-call TOOL_CALL]\\n                  [--absent ABSENT] [--present PRESENT]\\n                  {status,set,verify,run}\\nhoney task: error: unrecognized arguments: --constraint Preserve the public API --constraint Windows still needs validation\\n')"
+    },
+    {
+      "id": "checkpoint_workspace",
+      "status": "failed",
+      "detail": "(2, '', 'usage: honey task [-h] [--agent {claude,codex}] [--session SESSION] [--json]\\n                  [--mode {inspect,execute}] [--cwd CWD]\\n                  [--operation {code,generic,uninstall,startup}]\\n                  [--target TARGET] [--check CHECK] [--tool-call TOOL_CALL]\\n                  [--absent ABSENT] [--present PRESENT]\\n                  {status,set,verify,run}\\nhoney task: error: unrecognized arguments: --constraint Preserve the public API --constraint Windows still needs validation\\n')"
+    },
+    {
+      "id": "checkpoint_corrupt",
+      "status": "failed",
+      "detail": "(2, '', 'usage: honey task [-h] [--agent {claude,codex}] [--session SESSION] [--json]\\n                  [--mode {inspect,execute}] [--cwd CWD]\\n                  [--operation {code,generic,uninstall,startup}]\\n                  [--target TARGET] [--check CHECK] [--tool-call TOOL_CALL]\\n                  [--absent ABSENT] [--present PRESENT]\\n                  {status,set,verify,run}\\nhoney task: error: unrecognized arguments: --constraint Preserve the public API --constraint Windows still needs validation\\n')"
+    },
+    {
+      "id": "handoff",
+      "status": "failed",
+      "detail": "(2, '', 'usage: honey task [-h] [--agent {claude,codex}] [--session SESSION] [--json]\\n                  [--mode {inspect,execute}] [--cwd CWD]\\n                  [--operation {code,generic,uninstall,startup}]\\n                  [--target TARGET] [--check CHECK] [--tool-call TOOL_CALL]\\n                  [--absent ABSENT] [--present PRESENT]\\n                  {status,set,verify,run}\\nhoney task: error: unrecognized arguments: --constraint Preserve the public API --constraint Windows still needs validation\\n')"
+    },
+    {
+      "id": "redaction",
+      "status": "failed",
+      "detail": "(2, '', 'usage: honey task [-h] [--agent {claude,codex}] [--session SESSION] [--json]\\n                  [--mode {inspect,execute}] [--cwd CWD]\\n                  [--operation {code,generic,uninstall,startup}]\\n                  [--target TARGET] [--check CHECK] [--tool-call TOOL_CALL]\\n                  [--absent ABSENT] [--present PRESENT]\\n                  {status,set,verify,run}\\nhoney task: error: unrecognized arguments: --constraint Do not expose sk-ssssssssssssssssssssssssssssss\\n')"
+    },
+    {
+      "id": "handoff_empty",
+      "status": "passed"
+    },
+    {
+      "id": "compare_tie",
+      "status": "failed",
+      "detail": "(2, '', 'unknown command experiment\\n')"
+    },
+    {
+      "id": "compare_winner",
+      "status": "failed",
+      "detail": "(2, '', 'unknown command experiment\\n')"
+    },
+    {
+      "id": "compare_incompatible",
+      "status": "passed"
+    },
+    {
+      "id": "compare_invalid",
+      "status": "passed"
+    },
+    {
+      "id": "compare_different_models",
+      "status": "failed",
+      "detail": "(2, '', 'unknown command experiment\\n')"
+    }
+  ]
+}

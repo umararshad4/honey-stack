@@ -23,6 +23,18 @@ class VersionSelection(unittest.TestCase):
         self.assertEqual(release.next_version('1.2.3', ['docs: update readme']), '1.2.4')
         self.assertEqual(release.next_version('1.2.3', ['feat: feature', 'fix!: new format']), '2.0.0')
 
+    def test_explicit_release_target_preserves_semantic_minimum(self):
+        self.assertEqual(release.next_version('1.9.0', ['feat: workflow upgrade\n\nRelease-As: 2.0.0']), '2.0.0')
+        self.assertEqual(release.next_version('1.2.3', ['fix: one\n\nRelease-As: 1.3.0',
+                                                     'fix: two\n\nRelease-As: 1.3.0']), '1.3.0')
+        for message in ('fix: change\n\nRelease-As: 1.2.3', 'feat!: change\n\nRelease-As: 1.3.0',
+                        'fix: change\n\nRelease-As: latest', 'fix: change\n\nRelease-As: 02.0.0',
+                        'fix: change\n\nRelease-As:', 'fix: change\n\nRelease-As: 2.0.0; echo unsafe'):
+            with self.subTest(message=message), self.assertRaises(ValueError):
+                release.next_version('1.2.3', [message])
+        with self.assertRaisesRegex(ValueError, 'conflicting'):
+            release.next_version('1.2.3', ['fix: one\n\nRelease-As: 1.3.0', 'fix: two\n\nRelease-As: 2.0.0'])
+
 
 class AutomaticRelease(unittest.TestCase):
     def setUp(self):
@@ -93,6 +105,28 @@ class AutomaticRelease(unittest.TestCase):
         self.assertIn('refs/tags/v1.3.0', self.git('ls-remote', 'origin', 'refs/tags/v1.3.0'))
         self.assertEqual(self.created, ['v1.3.0'])
         self.assertEqual(self.git('status', '--porcelain'), '')
+
+    def test_explicit_major_milestone_publishes_exact_target_and_recovers(self):
+        self.git('commit', '--allow-empty', '-qm', 'chore: select release milestone\n\nRelease-As: 2.0.0')
+        self.git('push', '-q', 'origin', 'main')
+        expected = self.git('rev-parse', 'HEAD')
+        result = auto_release.run(expected)
+        self.assertEqual(result['tag'], 'v2.0.0')
+        self.assertEqual(set(release.versions().values()), {'2.0.0'})
+        self.assertEqual(self.git('rev-parse', 'v2.0.0^'), expected)
+        self.assertTrue(auto_release.run(expected)['recovered'])
+        self.assertEqual(self.created, ['v2.0.0'])
+
+    def test_invalid_target_does_not_push_or_publish(self):
+        self.git('commit', '--allow-empty', '-qm', 'chore: bad target\n\nRelease-As: 1.2.3')
+        self.git('push', '-q', 'origin', 'main')
+        expected = self.git('rev-parse', 'HEAD')
+        with self.assertRaises(ValueError):
+            auto_release.run(expected)
+        self.assertEqual(self.git('rev-parse', 'HEAD'), expected)
+        self.assertEqual(self.git('ls-remote', 'origin', 'refs/heads/main').split()[0], expected)
+        self.assertEqual(self.git('tag', '--list'), 'v1.2.3')
+        self.assertEqual(self.created, [])
 
     def test_rerun_does_not_bump_or_publish_twice(self):
         auto_release.run(self.expected)

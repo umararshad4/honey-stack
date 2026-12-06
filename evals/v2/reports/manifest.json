@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "baseline": "9e33c9f81c626a065a497a6ea556ee52485f4068",
+  "brief": "docs/design/v2.md",
+  "acceptance": "evals/v2/acceptance.py",
+  "condition": "Explicit Delusional guidance in all three sessions",
+  "scope": "Full upgrade selected by the user",
+  "limitations": [
+    "Models and effort differ intentionally at the user's request.",
+    "Three enabled conditions do not establish a causal on/off advantage.",
+    "Concurrent local elapsed timings are descriptive, not reliable model rankings.",
+    "Requested models are recorded here; executed model and completion evidence must be verified when results arrive."
+  ],
+  "trials": [
+    {
+      "name": "opus",
+      "task_id": "node:delegated-task:command%3Amcp%3A18d6934f-f737-4466-8f95-e3aab75338b2%3Adelegate-task%3A17d0c1fd-e2bd-437e-b772-8b56a851a2d7",
+      "thread_id": "thread:delegated-task:command%3Amcp%3A18d6934f-f737-4466-8f95-e3aab75338b2%3Adelegate-task%3A17d0c1fd-e2bd-437e-b772-8b56a851a2d7",
+      "provider": "claude_api",
+      "requested_model": "claude-opus-5-5",
+      "requested_effort": "provider default",
+      "status": "launched"
+    },
+    {
+      "name": "neon",
+      "task_id": "node:delegated-task:command%3Amcp%3A18d6934f-f737-4466-8f95-e3aab75338b2%3Adelegate-task%3A69dc77d9-f16d-4b31-8c7c-5752f9ef45d5",
+      "thread_id": "thread:delegated-task:command%3Amcp%3A18d6934f-f737-4466-8f95-e3aab75338b2%3Adelegate-task%3A69dc77d9-f16d-4b31-8c7c-5752f9ef45d5",
+      "provider": "antigravity_gemini_api",
+      "requested_model": "gemini-4-neon",
+      "requested_effort": "xhigh",
+      "status": "launched"
+    },
+    {
+      "name": "astra",
+      "task_id": "node:delegated-task:command%3Amcp%3A18d6934f-f737-4466-8f95-e3aab75338b2%3Adelegate-task%3A915f809c-cfa3-44cb-8cc5-25948e65f6c6",
+      "thread_id": "thread:delegated-task:command%3Amcp%3A18d6934f-f737-4466-8f95-e3aab75338b2%3Adelegate-task%3A915f809c-cfa3-44cb-8cc5-25948e65f6c6",
+      "provider": "codex",
+      "requested_model": "gpt-6.2-astra",
+      "requested_effort": "xhigh",
+      "status": "launched"
+    }
+  ]
+}

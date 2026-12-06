@@ -4,6 +4,6 @@
 **Blocked by:** None.
 **Parent:** `docs/specs/2026-12-06-v2.md`.
 
-- [ ] Existing local improvements pass the repository suite.
-- [ ] Baseline missing-feature results are recorded honestly.
-- [ ] All candidates start at the same commit, brief and guidance, with the three model/effort selections requested by the user recorded explicitly.
+- [x] Existing local improvements pass the repository suite: 106 processes.
+- [x] Baseline missing-feature results are recorded honestly: 3/21 checks pass, with positive-path features absent.
+- [x] All candidates start at the same commit, brief and guidance, with the three model/effort selections requested by the user recorded explicitly.
