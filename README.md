@@ -9,7 +9,7 @@
 
 honey-stack combines the best of [Superpowers](https://github.com/obra/superpowers), [Ponytail](https://github.com/DietrichGebert/ponytail), [Matt Pocock's skills](https://github.com/mattpocock/skills), [pstack](https://github.com/cursor/plugins/tree/main/pstack) and [gstack](https://github.com/garrytan/gstack) in one small layer, then adds **RSI** (recursive self-improvement): it learns from your corrections and can apply validated improvements on its own.
 
-- **Small:** ~2 KB of always-on rules, not ~25 KB of stacked prompts.
+- **Small:** a compact always-on layer, with focused skills loaded when needed.
 - **Disciplined:** sizes each task, makes the smallest complete change and proves it before "done".
 - **Self-improving:** turns your corrections into rules and evaluated skill patches.
 - **Local and reversible:** Honey state stays in `~/.honey/`; `honey uninstall` restores everything. External history integrations are optional.
@@ -39,7 +39,8 @@ Work as usual: honey sizes each task and picks the right skill. To steer it, sen
 | Say | What it does |
 |---|---|
 | `honey direct` · `honey balance` · `honey explain` | Concise (default), moderate or detailed replies. Append `default` to save. |
-| `delusional` anywhere in your prompt | Turns on Delusional mode for the current session and adds it to the Honey reply indicator. Aim for ambitious outcomes, pursue the strongest feasible approach, and verify what actually works. Say `honey delusional off` to turn it off. |
+| `honey delusional on` · `honey delusional off` · `honey delusional status` | Control Delusional mode for this session. You can also use `delusional` in a task prompt to aim for an ambitious outcome and verify what actually works. |
+| `honey delusional once: <task>` | Use Delusional guidance for one reply without changing the session setting. |
 | `honey off` · `honey on` | Pause or resume honey for this session. The safety guard stays on. |
 | `honey status` | Show the active mode. |
 | `remember: when X, Y` | Teach a rule now. Scope it with `(project)`, `(claude)`, `(codex)` or `(skill:<name>)`. |
@@ -47,6 +48,12 @@ Work as usual: honey sizes each task and picks the right skill. To steer it, sen
 | `update hooks` | Update now and review honey's hooks in Codex. |
 
 Modes change how much is explained, not how carefully work is done. Sizing, verification and safety apply in every mode.
+
+### Inspect or hand off a session
+
+Run `honey status --session ID` in a terminal to see hook delivery, saved modes, the active task and missing checks. Save the overlay directly with `honey delusional on --session ID`. Both commands accept `--agent codex|claude` and `--json`.
+
+Use `honey task handoff` for a redacted Markdown summary. To continue elsewhere, save a named checkpoint and resume it from the same workspace. [Task scope and checkpoint examples](docs/task-evidence.md)
 
 ### Ship in one call
 

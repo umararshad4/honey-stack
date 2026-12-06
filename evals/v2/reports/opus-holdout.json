@@ -1,0 +1,31 @@
+[
+  {
+    "id": "malformed_checkpoint_operation",
+    "status": "failed",
+    "detail": "(1, '', '   data = load(name, canonical(cwd))  # raises before the destination state changes\\n  File \"candidate/honey/checkpoints.py\", line 119, in load\\n    scope = _scope(data.get(\\'task\\'))\\n  File \"candidate/honey/checkpoints.py\", line 57, in _scope\\n    if operation not in tasks.CHECKS:\\n       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\nTypeError: cannot use \\'list\\' as a dict key (unhashable type: \\'list\\')\\n')"
+  },
+  {
+    "id": "no_check_execution_checkpoint",
+    "status": "failed",
+    "detail": "(0, \"Resumed 'first' as new task t0-1796561852796619000 in <temporary-fixture>/project.\\nEvidence, tool history, check outcomes and approvals were not restored.\\nMissing checks: none\\n\", '')"
+  },
+  {
+    "id": "malformed_handoff_constraints",
+    "status": "failed",
+    "detail": "(1, '', '~~~~^^^^^^^^^^\\n  File \"candidate/honey/handoff.py\", line 86, in command\\n    h = build(state)\\n  File \"candidate/honey/handoff.py\", line 60, in build\\n    \\'constraints\\': [text.redact(c, tasks.CONSTRAINT_CHARS) for c in task.get(\\'constraints\\') or []\\n                                                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\nTypeError: \\'int\\' object is not iterable\\n')"
+  },
+  {
+    "id": "huge_integer_elapsed",
+    "status": "failed",
+    "detail": "(1, '', 'e-63119485b83147f3/honey/experiment.py\", line 160, in main\\n    result = compare([validate(*_load(path)) for path in args.files])\\n                      ~~~~~~~~^^^^^^^^^^^^^^\\n  File \"candidate/honey/experiment.py\", line 69, in validate\\n    if type(elapsed) not in (int, float) or not math.isfinite(elapsed) or elapsed < 0:\\n                                                ~~~~~~~~~~~~~^^^^^^^^^\\nOverflowError: int too large to convert to float\\n')"
+  },
+  {
+    "id": "symlink_checkpoint_directory",
+    "status": "passed"
+  },
+  {
+    "id": "invalid_task_session",
+    "status": "failed",
+    "detail": "(0, 's\": 0,\\n      \"repeated_reads\": 0,\\n      \"repeated_checks\": 0,\\n      \"unknown_results\": 0\\n    },\\n    \"task\": {\\n      \"tool_calls\": 0,\\n      \"completed_calls\": 0,\\n      \"failed_calls\": 0,\\n      \"duration_samples\": 0,\\n      \"duration_ms\": 0,\\n      \"read_calls\": 0,\\n      \"check_calls\": 0,\\n      \"repeated_reads\": 0,\\n      \"repeated_checks\": 0,\\n      \"unknown_results\": 0\\n    }\\n  },\\n  \"note\": \"Recorded scope is not permission. Tool evidence proves exit status and freshness, not arbitrary semantics.\"\\n}\\n', '')"
+  }
+]

@@ -14,6 +14,7 @@ Router and mode switch for honey-stack.
 
 - **Mode words** (`direct`, `explain`, `balance`, `status`, `default direct`, …): apply them per the Modes section and reply with one status line.
 - **`update hooks`**: follow `references/update-hooks.md` for a one-time Honey release check and Codex hook review.
+- **Session health or lost work**: use the terminal commands below before diagnosing from an indicator alone.
 - **A situation** ("I have a bug report and a half-written plan"): name the skill or flow that fits, say why in one line, then run it.
 - **Nothing**: show the main flow and the situation table below, trimmed to what fits the current repo.
 
@@ -112,7 +113,19 @@ Existing saved `terse` settings read as `direct`, and `normal` as `balance`. Old
 
 ## Explain active rules
 
-When asked what Honey applied, identify the relevant bootstrap, skill or learned preference and the evidence of its use. `honey doctor --agent codex --json` (or `--agent claude`) reports observed hook delivery; `honey task status --json` reports task evidence. Instruction loading alone does not prove enforcement. A response-mode change only changes presentation; preserve learned preferences unless the user explicitly asks to change or forget them.
+When asked what Honey applied, identify the relevant bootstrap, skill or learned preference and the evidence of its use. `honey status --json` gives the offline session view and next actions; `honey doctor --agent codex --json` (or `--agent claude`) also checks native trust. `honey task status --json` reports task evidence. Instruction loading alone does not prove enforcement. A response-mode change only changes presentation; preserve learned preferences unless the user explicitly asks to change or forget them.
+
+## Terminal workflow
+
+- `honey status --session ID`: inspect one session's versions, observed delivery, modes, task and missing checks. It never substitutes another session.
+- `honey delusional on|off|status --session ID`: control the saved overlay. An ambitious target stays aspirational until measured; the setting does not prove hook delivery.
+- `honey task set --mode execute --check tests --constraint "Preserve the public API"`: record a check and a durable scope constraint. Use the user's actual constraint and workspace; saved text is not permission.
+- `honey task checkpoint --name NAME`: save task scope before a planned session switch. Use a new short lowercase name each time. `honey task checkpoints` lists this workspace's saved scopes.
+- `honey task resume --name NAME --session NEW_ID --cwd /actual/project`: restore scope into a fresh task in the same workspace. Rerun its checks; evidence and approvals do not transfer.
+- `honey task handoff`: print a redacted Markdown scope summary with current missing checks. Keep decisions and actual Git state in the handoff doc too.
+- `honey experiment compare a.json b.json c.json`: validate and rank declared reports. Matching acceptance results tie; speed alone never picks a winner, and this command does not run the checks.
+
+Session commands accept `--agent claude|codex` and `--json`; task commands need an explicit session outside Codex. The comparison command accepts report files and `--json` instead.
 
 ## Context hygiene
 

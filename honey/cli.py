@@ -14,6 +14,7 @@ def statusline() -> int:
         payload = json.loads(sys.stdin.read() or "{}")
     except ValueError:
         payload = {}
+    payload = payload if isinstance(payload, dict) else {}
     st = store.read_json(paths.path("state", "sessions", paths.session_key("claude", payload.get("session_id", "")) + ".json"), {}) or {}
     if not isinstance(st, dict):
         st = {}
@@ -31,7 +32,17 @@ def main(argv: list) -> int:
         if (getattr(stream, "encoding", "") or "").lower().replace("-", "") != "utf8" and hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8", errors="replace")
     if not argv or argv[0] in ("-h", "--help"):
-        print("usage: honey install | uninstall | update | autoupdate | doctor | bootstrap --agent claude|codex | task status|set|verify|run | ship -m SUBJECT [--pr] [paths…] | sync | rsi … | statusline | --version | hook --agent claude|codex")
+        print("""usage: honey COMMAND [OPTIONS]
+
+  status [--agent HOST] [--session ID] [--json]   Inspect one session offline
+  delusional on|off|status                        Control its saved overlay
+  task set|status|verify|run                      Declare scope and record evidence
+  task checkpoint|checkpoints|resume|handoff      Save scope or prepare a handoff
+  experiment compare FILE FILE [FILE ...]         Rank comparable acceptance reports
+
+  install · uninstall · update · autoupdate · sync · doctor
+  bootstrap --agent claude|codex · hook --agent claude|codex · statusline
+  ship -m SUBJECT [--pr] [paths…] · rsi … · --version""")
         return 0
     cmd, rest = argv[0], argv[1:]
     if cmd == 'bootstrap':
@@ -41,6 +52,9 @@ def main(argv: list) -> int:
         from honey import __version__
         print(f"honey-stack {__version__}")
         return 0
+    if cmd in ("status", "delusional"):
+        from honey import status
+        return status.main(cmd, rest)
     if cmd == "hook":
         agent = rest[rest.index("--agent") + 1] if "--agent" in rest else ("codex" if os.environ.get("PLUGIN_DATA") else "claude")
         from honey import dispatch
@@ -51,6 +65,9 @@ def main(argv: list) -> int:
     if cmd == "delta":
         from honey import retired
         return retired.delta(rest)
+    if cmd == "experiment":
+        from honey import experiment
+        return experiment.main(rest)
     if cmd == "statusline":
         return statusline()
     if cmd == "autoupdate":

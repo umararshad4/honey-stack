@@ -1,0 +1,28 @@
+[
+  {
+    "id": "malformed_checkpoint_operation",
+    "status": "failed",
+    "detail": "(1, '', ')\\n  File \"candidate/honey/checkpoints.py\", line 220, in _read_checkpoint_file\\n    return _validate_checkpoint_payload(parsed, expected_name, expected_canon)\\n  File \"candidate/honey/checkpoints.py\", line 142, in _validate_checkpoint_payload\\n    if operation not in tasks.CHECKS:\\n       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\nTypeError: cannot use \\'list\\' as a dict key (unhashable type: \\'list\\')\\n')"
+  },
+  {
+    "id": "no_check_execution_checkpoint",
+    "status": "failed",
+    "detail": "(0, \"Resumed checkpoint 'first' as fresh task t0-1796562006076782000 in <temporary-fixture>/project (constraints: 2, missing checks: none).\\n\", '')"
+  },
+  {
+    "id": "malformed_handoff_constraints",
+    "status": "passed"
+  },
+  {
+    "id": "huge_integer_elapsed",
+    "status": "passed"
+  },
+  {
+    "id": "symlink_checkpoint_directory",
+    "status": "passed"
+  },
+  {
+    "id": "invalid_task_session",
+    "status": "passed"
+  }
+]

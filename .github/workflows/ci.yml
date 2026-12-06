@@ -18,7 +18,7 @@ jobs:
         # macOS (Apple's /usr/bin/python3, 3.9: what macOS users run) only on pushes to main: on PRs it sat 15+ min
         # in GitHub's runner queue and timed out before a single step. main still gates the release on it.
         # The list is chosen per event because `exclude` can't filter an include-only matrix.
-        include: ${{ fromJSON(github.event_name == 'pull_request' && '[{"os":"ubuntu-24.04","python":"3.9"},{"os":"ubuntu-24.04","python":"3.12"},{"os":"windows-latest","python":"3.12"}]' || '[{"os":"ubuntu-24.04","python":"3.9"},{"os":"ubuntu-24.04","python":"3.12"},{"os":"macos-latest","python":"system"},{"os":"windows-latest","python":"3.12"}]') }}
+        include: ${{ fromJSON(github.event_name == 'pull_request' && '[{"os":"ubuntu-24.04","python":"3.9"},{"os":"ubuntu-24.04","python":"3.12"},{"os":"windows-latest","python":"3.12","shard":"1/2"},{"os":"windows-latest","python":"3.12","shard":"2/2"}]' || '[{"os":"ubuntu-24.04","python":"3.9"},{"os":"ubuntu-24.04","python":"3.12"},{"os":"macos-latest","python":"system"},{"os":"windows-latest","python":"3.12","shard":"1/2"},{"os":"windows-latest","python":"3.12","shard":"2/2"}]') }}
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -36,6 +36,9 @@ jobs:
       - run: git config --global core.autocrlf false
       - run: python scripts/release.py --check
       - run: python tests/run.py
+        if: ${{ !matrix.shard }}
+      - run: python tests/run.py --shard "${{ matrix.shard }}"
+        if: matrix.shard
   release:
     needs: test
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -59,7 +62,7 @@ jobs:
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-      - name: Version, test, tag and publish the tested main revision
+      - name: Version, validate, tag and publish the tested main revision
         env:
           GH_TOKEN: ${{ github.token }}
           EXPECTED_HEAD: ${{ github.sha }}

@@ -54,13 +54,26 @@ def notes(version):
 
 
 def next_version(current, messages):
-    """Conventional commits: breaking change > feature > patch."""
+    """Conventional minimum, optionally raised by a reviewed Release-As trailer."""
     major, minor, patch = map(int, current.split('.'))
     if any(re.search(r'(?m)^[a-z]+(?:\([^\n)]*\))?!:|^BREAKING[ -]CHANGE:', m) for m in messages):
-        return f'{major + 1}.0.0'
-    if any(re.search(r'(?m)^feat(?:\([^\n)]*\))?:', m) for m in messages):
-        return f'{major}.{minor + 1}.0'
-    return f'{major}.{minor}.{patch + 1}'
+        minimum = f'{major + 1}.0.0'
+    elif any(re.search(r'(?m)^feat(?:\([^\n)]*\))?:', m) for m in messages):
+        minimum = f'{major}.{minor + 1}.0'
+    else:
+        minimum = f'{major}.{minor}.{patch + 1}'
+    targets = {value.strip() for message in messages
+               for value in re.findall(r'(?m)^Release-As:[ \t]*([^\n]*)$', message)}
+    if not targets:
+        return minimum
+    if len(targets) != 1:
+        raise ValueError('conflicting Release-As targets')
+    target = targets.pop()
+    if not re.fullmatch(r'(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)', target):
+        raise ValueError('Release-As must be a canonical MAJOR.MINOR.PATCH version')
+    if tuple(map(int, target.split('.'))) < tuple(map(int, minimum.split('.'))):
+        raise ValueError('Release-As cannot be below the semantic version minimum ' + minimum)
+    return target
 
 
 def prepare(new, fallback_notes=None):

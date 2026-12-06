@@ -1,0 +1,42 @@
+{
+  "comparable": true,
+  "task": "honey-v2-review-all",
+  "baseline": "9e33c9f81c626a065a497a6ea556ee52485f4068",
+  "delusional": true,
+  "ranking": [
+    {
+      "name": "astra",
+      "model": "gpt-6.2-astra",
+      "elapsed_seconds": 0.678,
+      "passed": 8,
+      "failed": 0,
+      "skipped": 0,
+      "rank": 1
+    },
+    {
+      "name": "neon",
+      "model": "gemini-4-neon",
+      "elapsed_seconds": 0.85,
+      "passed": 5,
+      "failed": 3,
+      "skipped": 0,
+      "rank": 2
+    },
+    {
+      "name": "opus",
+      "model": "claude-opus-5-5",
+      "elapsed_seconds": 0.926,
+      "passed": 3,
+      "failed": 5,
+      "skipped": 0,
+      "rank": 3
+    }
+  ],
+  "ties": [],
+  "winner": "astra",
+  "limitations": [
+    "Reports declare outcomes. The comparison does not independently verify execution.",
+    "All reports share one Delusional condition. Mode effects cannot be inferred. Elapsed time does not break ties.",
+    "Models differ across runs, which limits causal comparisons."
+  ]
+}

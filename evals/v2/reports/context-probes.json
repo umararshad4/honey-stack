@@ -1,0 +1,23 @@
+[
+  {
+    "name": "opus",
+    "id": "constraints_in_long_recall",
+    "status": "passed"
+  },
+  {
+    "name": "opus",
+    "id": "malformed_rsi_queue",
+    "status": "passed"
+  },
+  {
+    "name": "neon",
+    "id": "constraints_in_long_recall",
+    "status": "failed",
+    "detail": "Task constraints absent from long compaction recall"
+  },
+  {
+    "name": "neon",
+    "id": "malformed_rsi_queue",
+    "status": "passed"
+  }
+]

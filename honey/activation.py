@@ -39,10 +39,14 @@ def context(agent: str, session=None) -> str:
     if os.environ.get('HONEY_DISABLE') == '1' or os.environ.get('RSI_CHILD') == '1':
         return 'Honey is disabled in this isolated subprocess.'
     session = session or os.environ.get('CODEX_THREAD_ID' if agent == 'codex' else 'CLAUDE_SESSION_ID')
-    saved = store.read_json(paths.path('state', 'sessions', paths.session_key(agent, session) + '.json'), {}) if session else {}
-    if not isinstance(saved, dict):
-        saved = {}
-    state = {'mode': modes.selected(saved, modes.defaults()['mode'])}
+    saved = {}
+    if session and paths.safe_id(session) == session:
+        file = paths.path('state', 'sessions', paths.session_key(agent, session) + '.json')
+        value = store.read_json(file, {})
+        if isinstance(value, dict):
+            saved = value
+    state = {'mode': modes.selected(saved, modes.defaults()['mode']),
+             'delusional': saved.get('delusional') is True}
     if saved.get('off'):
         return 'Honey is paused for this session. Honor honey off until the user resumes it.'
     report = health.report(agent, session)
@@ -53,6 +57,9 @@ def context(agent: str, session=None) -> str:
         indicator = modes.indicator(state)
         body = body.replace('`' + indicator + '`', '`' + indicator + ' · hooks unverified`', 1)
         body += '\nGlobal workflow instructions are loaded. Native hook delivery is unverified; do not claim otherwise.'
+        body += ('\nDelusional mode exists as a session overlay. Its keyword trigger requires the native '
+                 'UserPromptSubmit hook. Use honey delusional on --agent ' + agent + ' --session <id> '
+                 'to save the overlay directly. Check delivery separately with honey status.')
     if not saved.get('rsi_off'):
         brief, _ = curate.brief(agent, saved.get('project') or paths.project_slug(os.getcwd()))
         if brief:

@@ -43,7 +43,8 @@ def note_prompt(state: dict, prompt: str) -> None:
 
 
 def _matched_rules(state: dict) -> list:
-    ids = state.get("jit_ids") or []
+    values = state.get("jit_ids")
+    ids = [value for value in values if isinstance(value, str)] if isinstance(values, list) else []
     if not ids:
         return []
     from honey.rsi import curate
@@ -52,15 +53,19 @@ def _matched_rules(state: dict) -> list:
 
 def _task(state: dict) -> list:
     from honey import tasks
-    task = state.get("task") or {}
-    if not task:
+    task = state.get("task")
+    if not isinstance(task, dict) or not task:
         return []
     out = [f"Current task ({task.get('mode', 'inspect')}): {task.get('request', '')}"]
-    cwd = task.get("cwd") or ""
-    files = [os.path.relpath(t, cwd) if cwd and t.startswith(cwd) else t for t in task.get("targets", [])]
+    cwd = task.get("cwd") if isinstance(task.get("cwd"), str) else ''
+    targets = task.get('targets')
+    targets = targets if isinstance(targets, list) else []
+    files = [os.path.relpath(t, cwd) if cwd and t.startswith(cwd) else t for t in targets if isinstance(t, str)]
     if files:
         out.append("Files changed: " + ", ".join(files[-10:]))
-    checks = [c for c in task.get("calls", []) if c.get("command")][-5:]
+    calls = task.get('calls')
+    calls = calls if isinstance(calls, list) else []
+    checks = [c for c in calls if isinstance(c, dict) and isinstance(c.get('command'), str) and c['command']][-5:]
     if checks:
         out.append("Last commands: " + "; ".join(f"`{' '.join(c['command'].split())[:80]}` {'ok' if c.get('success') else 'failed/unknown'}"
                                                   for c in checks))
@@ -72,13 +77,17 @@ def _task(state: dict) -> list:
 
 def block(state: dict, ledger: str = "") -> str:
     """The post-compaction restatement, or '' when the session has nothing logged."""
+    if not isinstance(state, dict):
+        return ''
     parts = []
-    if ledger:
+    if isinstance(ledger, str) and ledger:
         parts.append("User asks this session (oldest first):\n" + ledger)
-    if state.get("standing"):
+    standing = state.get('standing')
+    standing = [row for row in standing if isinstance(row, str)] if isinstance(standing, list) else []
+    if standing:
         parts.append("Standing instructions the user gave (still in force unless they changed them):\n"
-                     + "\n".join(f"- {s}" for s in state["standing"]))
-    if state.get("guide"):
+                     + "\n".join(f"- {s}" for s in standing))
+    if isinstance(state.get('guide'), str) and state['guide']:
         parts.append("Guideline the user pasted (verbatim start):\n" + state["guide"])
     rules = _matched_rules(state)
     if rules:
@@ -86,9 +95,17 @@ def block(state: dict, ledger: str = "") -> str:
     task = _task(state)
     if task:
         parts.append("\n".join(task))
-    if state.get("tail"):
+    if isinstance(state.get('tail'), str) and state['tail']:
         parts.append(f"Your last reply ended: \"{state['tail'][-240:]}\"")
     if not parts:
         return ""
     out = "From honey's session log, so none of it is lost to the summary:\n\n" + "\n\n".join(parts)
-    return out if len(out) <= RECALL_MAX else out[:RECALL_MAX - 1] + "…"
+    out = out if len(out) <= RECALL_MAX else out[:RECALL_MAX - 1] + "…"
+    # Keep the separate, bounded constraint budget even when the older ledger fills its own.
+    task = state.get('task')
+    limits = task.get('constraints') if isinstance(task, dict) else None
+    if isinstance(limits, list):
+        rows = [text.redact(s, 300) for s in limits[:12] if isinstance(s, str) and s.strip()]
+        if rows:
+            out = "Task constraints (recorded scope, not permission):\n" + "\n".join("- " + s for s in rows) + "\n\n" + out
+    return out

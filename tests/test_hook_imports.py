@@ -22,7 +22,8 @@ finally:
     sys.stderr.write(json.dumps(sorted(sys.modules)))
 """
 HEAVY = {"honey.autoupdate", "honey.intent", "honey.receipt", "honey.rsi.curate", "honey.rsi.review",
-         "honey.rsi.signals", "random", "tempfile", "shutil", "_hashlib", "argparse", "traceback", "glob"}
+         "honey.rsi.signals", "honey.status", "honey.checkpoints", "honey.scope", "honey.local", "honey.experiment",
+         "random", "tempfile", "shutil", "_hashlib", "argparse", "traceback", "glob"}
 
 home = tempfile.mkdtemp(prefix="honey-imports-")
 try:

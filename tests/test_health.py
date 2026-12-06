@@ -126,6 +126,20 @@ class Health(unittest.TestCase):
         state.write_text(json.dumps({'health': {'last_seen': 10**400}}), encoding="utf-8")
         self.assertEqual(health.report('codex', 'session-1')['delivery'], 'missing')
 
+    def test_malformed_heartbeat_cannot_claim_healthy_from_timestamp_alone(self):
+        self.install()
+        self.deliver('PreToolUse', tool_name='functions.exec_command', tool_input={'cmd': 'pwd'})
+        state = Path(paths.path('state', 'sessions', 'codex-session-1.json'))
+        original = state.read_bytes()
+        for updates in ({'events': []}, {'events': {'PreToolUse': 999}}, {'supported_events': -1},
+                        {'unsupported_events': 'unknown'}):
+            data = json.loads(original)
+            data['health'].update(updates)
+            state.write_text(json.dumps(data), encoding='utf-8')
+            result = health.report('codex', 'session-1', now=1001)
+            self.assertFalse(result['healthy'], updates)
+            self.assertNotEqual(result['delivery'], 'observed', updates)
+
     def test_json_doctor_reports_missing_delivery_without_smoke_or_writes(self):
         self.install()
         stdout = io.StringIO()

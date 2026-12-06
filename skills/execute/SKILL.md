@@ -43,6 +43,8 @@ Without a subagent tool, run every item inline in the same order.
 
 Keep the user's scope across turns. `continue` does not authorize new resources or destructive actions. For non-trivial work, use `honey task set` to name the operation, targets and required checks; `honey task status --json` shows the current evidence and diagnostic metrics. A new task starts without old proof. An inspection request stays read-only until the user asks for execution. These records never override host permissions.
 
+Record important user constraints with repeatable `--constraint` flags. Before a planned session switch, save the current scope with `honey task checkpoint --name NAME` and include that name in the handoff. Resume in the same workspace with `honey task resume --name NAME`; read the plan's remaining items and rerun required checks. A checkpoint restores scope, not permission or proof. Skip checkpoint creation for a short task that finishes in this session.
+
 1. Implement the smallest change that satisfies the item. For code changes, use the `tdd` skill where a clean seam exists. For system tasks, check the resulting state; keep inspection tasks read-only.
 2. Run the `verify` skill with the item's check.
 3. **Pass**: tick it (`- [ ]` → `- [x]`) in the plan or `TODO.md`. For GitHub tickets, leave the issue open and list it in the report; closing is the `ship` skill's job.
