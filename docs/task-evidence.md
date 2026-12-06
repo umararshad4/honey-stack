@@ -11,7 +11,7 @@ honey task verify --check tests --tool-call <actual-test-call-id>
 honey task verify --check lint --tool-call <actual-lint-call-id>
 ```
 
-Replace paths and call IDs with the actual values. Codex uses `CODEX_THREAD_ID`; otherwise add `--agent claude --session <session-id>` to each command. Bind the project before running its checks. `task set` records the selected mode and starts a new bounded contract; it does not decide whether the user authorized an action. A stale inspection record must not prevent carrying out an authorized edit.
+Replace paths and call IDs with the actual values. Codex uses `CODEX_THREAD_ID`. Claude uses `--agent claude` with `CLAUDE_SESSION_ID`. Pass `--session ID` to select an explicit session. Bind the project before running its checks. `task set` records the selected mode and starts a new bounded contract; it does not decide whether the user authorized an action. A stale inspection record must not prevent carrying out an authorized edit.
 
 Learned guard warnings are advisory, never permission denials. Claude receives the warning as hook context; Codex records it in Honey's event log without making a permission decision. Explicit learned block rules and the separate destructive-command guard retain their existing behavior. Neither task bookkeeping nor warnings override the user's scope or the host's permissions.
 
@@ -22,3 +22,20 @@ For `--operation uninstall`, required checks are `application`, `helpers`, `star
 Automatic classification distinguishes removing an application from editing its interface. “Remove the app logo” or “remove this button completely” uses ordinary verification; “uninstall VLC” or “remove Example.app” uses uninstall checks. Ambiguous targets still need an explicit task operation; classification does not establish permission to delete them.
 
 Known shell/read/edit payloads, including `exec_command` with `cmd`, are normalized. JavaScript wrappers remain opaque unless the host delivers supported inner events. Missing hooks, unobserved external edits and concurrent last-writer-wins session updates limit the evidence; `doctor` reports delivery and coverage without claiming runtime enforcement.
+
+## Resume unfinished work
+
+Run these commands from the project directory. Pass `--cwd PATH` to select it explicitly.
+
+```bash
+honey task set --session first --mode execute --operation code --target src --check tests \
+  --constraint "Keep the public API" --constraint "Validate Windows separately"
+honey task handoff --session first
+honey task checkpoint --session first --name public-api
+honey task checkpoints --session first
+honey task resume --session second --name public-api --json
+```
+
+A task holds up to 12 redacted constraints of 1–300 characters. Honey includes them in compaction recall and in the handoff. Handoff JSON includes the workspace, targets, required checks, their current evidence status and verification limits.
+
+A checkpoint name starts with a lowercase letter and allows up to 39 more lowercase letters, digits or hyphens. Names are immutable within a canonical workspace. Checkpoints live under `HONEY_HOME/state/checkpoints` and contain bounded task scope. Honey refuses linked checkpoint files and directories and targets it cannot reproduce safely. Resume creates a fresh task in the destination session. Its required checks start missing. Rerun them before claiming completion.

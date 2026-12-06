@@ -1,7 +1,6 @@
 """Bounded delivery heartbeats and read-only diagnostics for one actual session."""
 from __future__ import annotations
 
-import json
 import math
 import os
 import re
@@ -55,20 +54,25 @@ def record(ctx):
 
 
 def _read_json(path):
+    from honey import local
     try:
-        with open(path, encoding='utf-8') as f:
-            value = json.loads(f.read(4 * 1024 * 1024))
-            return value if isinstance(value, dict) else {}
+        return local.read_object(path, 4 * 1024 * 1024)
     except (OSError, ValueError):
         return {}
 
 
-def _bundle(path):
-    if not isinstance(path, str) or not path:
-        return False
-    marker = _read_json(os.path.join(path, '.codex-plugin', 'plugin.json')) or _read_json(os.path.join(path, '.claude-plugin', 'plugin.json'))
-    return (marker.get('name') == 'honey' and os.path.isfile(os.path.join(path, 'bin', 'honey'))
-            and any(os.path.isfile(os.path.join(path, 'hooks', n)) for n in ('hooks.json', 'codex-hooks.json')))
+def _manifest(path, agent):
+    if not isinstance(path, str) or not path or not os.path.isfile(os.path.join(path, 'bin', 'honey')):
+        return None
+    if not any(os.path.isfile(os.path.join(path, 'hooks', n)) for n in ('hooks.json', 'codex-hooks.json')):
+        return None
+    fallback = 'claude' if agent == 'codex' else 'codex'
+    for host in (agent, fallback):
+        marker = _read_json(os.path.join(path, '.' + host + '-plugin', 'plugin.json'))
+        if marker.get('name') == 'honey':
+            version = marker.get('version')
+            return {'path': os.path.realpath(path), 'version': version if isinstance(version, str) else None}
+    return None
 
 
 def _installation(agent):
@@ -97,28 +101,40 @@ def _installation(agent):
             enabled = flag[1] == 'true' if flag else (None if section else False)
         except FileNotFoundError:
             enabled = False
-        except OSError:
+        except (OSError, UnicodeError):
             enabled = None
-    locations = sorted(set(os.path.realpath(p) for p in candidates if _bundle(p)))
-    return locations, enabled
+    bundles = {}
+    for candidate in candidates:
+        item = _manifest(candidate, agent)
+        if item:
+            bundles[item['path']] = item
+    return [bundles[key] for key in sorted(bundles)[:4]], enabled
 
 
-def report(agent, session_id=None, now=None):
+def report(agent, session_id=None, now=None, *, state=None):
     """Inspect the named session, never substitute an unrelated recent session."""
     if agent not in {'claude', 'codex'}:
         raise ValueError('agent must be claude or codex')
     now = time.time() if now is None else now
     valid_id = isinstance(session_id, str) and re.fullmatch(r'[A-Za-z0-9_-]{1,80}', session_id)
-    state = _read_json(paths.path('state', 'sessions', paths.session_key(agent, session_id) + '.json')) if valid_id else {}
+    if state is None:
+        state = _read_json(paths.path('state', 'sessions', paths.session_key(agent, session_id) + '.json')) if valid_id else {}
     health = state.get('health')
     health = health if isinstance(health, dict) else {}
-    locations, enabled = _installation(agent)
+    bundles, enabled = _installation(agent)
     stamp = health.get('last_seen')
     try:
         age = now - stamp if type(stamp) in (int, float) and math.isfinite(stamp) else None
     except OverflowError:
         age = None
     delivery = 'missing' if valid_id else ('missing_id' if not session_id else 'invalid_session')
+    last_event = health.get('last_event')
+    events = health.get('events')
+    events = events if isinstance(events, dict) else {}
+    counters = [health.get(k, 0) for k in ('supported_events', 'unsupported_events')]
+    if (not isinstance(last_event, str) or last_event not in EVENTS or events.get(last_event) != stamp
+            or not _count(health.get('received_events')) or any(type(n) is not int or n < 0 for n in counters)):
+        age = None
     if age is not None:
         delivery = ('clock_skew' if age < -5 else 'ended' if health.get('last_event') == 'SessionEnd'
                     else 'stale' if age > STALE_SECONDS else 'observed')
@@ -127,9 +143,7 @@ def report(agent, session_id=None, now=None):
     names = health.get('unsupported_tools')
     names = [n for n in names if isinstance(n, str)][:MAX_TOOL_NAMES] if isinstance(names, list) else []
     paused = bool(state.get('off') or os.environ.get('HONEY_DISABLE') == '1' or os.environ.get('RSI_CHILD') == '1')
-    version = health.get('runtime_version')
-    events = health.get('events')
-    events = events if isinstance(events, dict) else {}
+    version = health.get('runtime_version') if isinstance(health.get('runtime_version'), str) else None
     def rule_ids(key):
         values = state.get(key)
         return [value for value in values if isinstance(value, str)][-20:] if isinstance(values, list) else []
@@ -138,9 +152,10 @@ def report(agent, session_id=None, now=None):
     skills = [item['name'] for item in skills if isinstance(item, dict) and isinstance(item.get('name'), str)
               ] if isinstance(skills, list) else []
     return {
-        'agent': agent, 'session_id': session_id, 'installed': bool(locations), 'installed_paths': locations[:4],
+        'agent': agent, 'session_id': session_id, 'installed': bool(bundles),
+        'installed_paths': [item['path'] for item in bundles], 'installed_versions': bundles,
         'enabled': enabled, 'receiving': delivery == 'observed', 'delivery': delivery,
-        'last_seen': stamp, 'age_seconds': round(age, 1) if age is not None else None,
+        'last_seen': stamp if age is not None else None, 'age_seconds': round(age, 1) if age is not None else None,
         'paused': paused, 'runtime_version': version, 'runtime_version_matches': version == __version__,
         'delusional_saved': state.get('delusional') is True,
         'routing': {'brief_rule_ids': rule_ids('brief_ids'), 'prompt_matched_rule_ids': rule_ids('jit_ids'),
@@ -150,6 +165,6 @@ def report(agent, session_id=None, now=None):
         'coverage': {'status': coverage, 'supported_events': supported, 'unsupported_events': unsupported,
                      'unsupported_tools': names},
         'enforcement': 'unverified',
-        'healthy': bool(locations) and enabled is True and delivery == 'observed' and not paused
+        'healthy': bool(bundles) and enabled is True and delivery == 'observed' and not paused
                    and version == __version__ and coverage == 'supported',
     }

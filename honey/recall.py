@@ -91,4 +91,11 @@ def block(state: dict, ledger: str = "") -> str:
     if not parts:
         return ""
     out = "From honey's session log, so none of it is lost to the summary:\n\n" + "\n\n".join(parts)
-    return out if len(out) <= RECALL_MAX else out[:RECALL_MAX - 1] + "…"
+    out = out if len(out) <= RECALL_MAX else out[:RECALL_MAX - 1] + "…"
+    # Keep the separate, bounded constraint budget even when the older ledger fills its own.
+    limits = (state.get('task') or {}).get('constraints') or []
+    if isinstance(limits, list):
+        rows = [text.redact(s, 300) for s in limits[:12] if isinstance(s, str) and s.strip()]
+        if rows:
+            out = "Task constraints (recorded scope):\n" + "\n".join("- " + s for s in rows) + "\n\n" + out
+    return out

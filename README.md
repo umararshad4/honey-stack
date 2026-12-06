@@ -49,6 +49,12 @@ Work as usual: honey sizes each task and picks the right skill. To steer it, sen
 
 Modes change how much is explained, not how carefully work is done. Sizing, verification and safety apply in every mode.
 
+### Inspect or hand off a session
+
+Run `honey status --session ID` in a terminal to see hook delivery, saved modes, the active task and missing checks. Save the overlay directly with `honey delusional on --session ID`. Both commands accept `--agent codex|claude` and `--json`.
+
+Use `honey task handoff` for a redacted Markdown summary. To continue elsewhere, save a named checkpoint and resume it from the same workspace. [Task scope and checkpoint examples](docs/task-evidence.md)
+
 ### Ship in one call
 
 `honey ship` checks, commits, pushes and opens (or reuses) a PR in one command. Agents use it through the `ship` skill, and you can run it yourself:

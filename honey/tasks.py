@@ -11,6 +11,7 @@ from honey import paths
 from honey.hashing import sha256
 from honey.rsi import store, text
 
+TASK_ACTIONS = ('status', 'set', 'verify', 'run', 'checkpoint', 'checkpoints', 'resume', 'handoff')
 CHECKS = {'code': ['verification'], 'generic': ['verification'],
           'uninstall': ['application', 'helpers', 'startup', 'preserved-data'],
           'startup': ['startup']}
@@ -58,11 +59,26 @@ def _absolute(path, cwd):
     return os.path.abspath(os.path.join(cwd, os.path.expanduser(path)))
 
 
-def create(state, request, mode, operation, cwd, targets=(), checks=None, approved=(), read_only=False):
+def constraints(values):
+    if not isinstance(values, (tuple, list)) or len(values) > 12:
+        raise ValueError('provide at most 12 task constraints')
+    cleaned = []
+    for value in values:
+        if not isinstance(value, str) or len(value) > 300:
+            raise ValueError('each constraint must be text of at most 300 characters')
+        value = text.redact(value).strip()
+        if not value:
+            raise ValueError('task constraints must contain text')
+        cleaned.append(value)
+    return cleaned
+
+
+def create(state, request, mode, operation, cwd, targets=(), checks=None, approved=(), read_only=False,
+           task_constraints=()):
     task = {'id': 't' + str(state.get('turn', 0)) + '-' + str(time.time_ns()),
             'mode': mode, 'read_only': read_only, 'operation': operation, 'request': text.redact(request, 300),
             'cwd': os.path.abspath(cwd), 'targets': list(targets)[:20],
-            'approved_actions': list(approved)[:10],
+            'approved_actions': list(approved)[:10], 'constraints': constraints(task_constraints),
             'checks': list(checks if checks is not None else CHECKS[operation])[:12] if mode == 'execute' else [],
             'mutation': 0, 'evidence': {}, 'calls': [], 'seen_calls': [], 'check_outcomes': {}}
     state['task'] = task
@@ -123,8 +139,11 @@ def command_kind(command):
         exe = 'python3'
     if exe in ('python', 'python3') and args and os.path.abspath(args[0]) == os.path.join(paths.REPO, 'bin', 'honey'):
         exe, args = 'honey', args[1:]
-    if exe == 'honey' and (args[:1] == ['doctor'] or len(args) > 1 and args[0] == 'task' and args[1] in ('status', 'set', 'verify', 'run')):
-        return 'read'  # bookkeeping changes evidence, not the task's target state
+    if exe == 'honey':
+        if args[:1] in (['doctor'], ['status'], ['delusional']) or args[:2] == ['experiment', 'compare']:
+            return 'read'
+        if len(args) > 1 and args[0] == 'task' and args[1] in TASK_ACTIONS:
+            return 'read'  # bookkeeping changes evidence, not the task's target state
     # A redirected project/test path needs an explicitly mapped check, not automatic credit.
     external = any(a.split('=', 1)[-1].startswith(('/', '../', '~/', '..\\')) or re.match(r'[A-Za-z]:[\\/]', a.split('=', 1)[-1])
                    or a.split('=', 1)[0] in ('-C', '--cwd', '--prefix', '--directory', '--rootdir', '--git-dir', '--work-tree')
@@ -260,25 +279,45 @@ def record_tool(ctx, event):
     ctx.dirty = True
 
 
+def _observed_path(path, observation):
+    if not isinstance(path, str) or not os.path.isabs(path) or observation not in ('present', 'absent'):
+        return False
+    try:
+        (os.lstat if observation == 'absent' else os.stat)(path)
+        return observation == 'present'
+    except (FileNotFoundError, NotADirectoryError):
+        return observation == 'absent'
+    except (OSError, ValueError):
+        return False
+
+
+def _fresh(task, proof, outcomes):
+    if not isinstance(proof, dict) or proof.get('success') is not True:
+        return False
+    if 'source' in proof:
+        from honey import verification
+        return verification.valid(task, proof)
+    if (type(task.get('mutation')) is not int or type(proof.get('mutation')) is not int or
+            proof['mutation'] != task['mutation']):
+        return False
+    if 'observation' in proof or 'path' in proof:
+        target = proof.get('path')
+        return target in task.get('targets', []) and _observed_path(target, proof.get('observation'))
+    fingerprint = proof.get('fingerprint')
+    return (proof.get('cwd') == task.get('cwd') and isinstance(fingerprint, str)
+            and outcomes.get(fingerprint) == 'passed')
+
+
 def missing(state):
     task = state.get('task') or {}
     if task.get('mode') != 'execute':
         return []
-    from honey import verification
-    pending = []
-    for name in task.get('checks', []):
-        proof = task.get('evidence', {}).get(name, {})
-        good = verification.valid(task, proof) if proof.get('source') == 'runner' else (
-            proof.get('mutation') == task.get('mutation') and proof.get('success'))
-        if not good:
-            pending.append(name)
-    for name, proof in task.get('evidence', {}).items():
-        target = proof.get('path')
-        if target and ((proof.get('observation') == 'absent' and os.path.lexists(target))
-                       or (proof.get('observation') == 'present' and not os.path.exists(target))):
-            if name not in pending:
-                pending.append(name)
-    if any(status != 'passed' for status in task.get('check_outcomes', {}).values()):
+    evidence = task.get('evidence', {})
+    outcomes = task.get('check_outcomes', {})
+    if not isinstance(evidence, dict) or not isinstance(outcomes, dict):
+        return list(task.get('checks', [])) + ['invalid-check-history']
+    pending = [name for name in task.get('checks', []) if not _fresh(task, evidence.get(name), outcomes)]
+    if any(status != 'passed' for status in outcomes.values()):
         pending.append('failed-or-incomplete-check')
     if task.get('check_overflow'):
         pending.append('check-history-overflow (start an explicit bounded task)')
@@ -287,42 +326,67 @@ def missing(state):
 
 def main(argv):
     import argparse
+    from honey import local
     p = argparse.ArgumentParser(prog='honey task')
-    p.add_argument('action', choices=['status', 'set', 'verify', 'run'])
-    p.add_argument('--agent', choices=['claude', 'codex'], default='codex')
-    p.add_argument('--session', default=os.environ.get('CODEX_THREAD_ID'))
-    p.add_argument('--json', action='store_true')
+    p.add_argument('action', choices=TASK_ACTIONS)
+    local.session_args(p)
+    p.add_argument('--name', help='immutable checkpoint name')
     p.add_argument('--mode', choices=['inspect', 'execute'])
     p.add_argument('--cwd', help='bind a task contract to its actual workspace')
     p.add_argument('--operation', choices=list(CHECKS), default='generic')
     p.add_argument('--target', action='append', default=[])
     p.add_argument('--check', action='append', default=[])
+    p.add_argument('--constraint', action='append', default=[], help='task set: scope to retain across compaction')
     p.add_argument('--tool-call')
     p.add_argument('--absent')
     p.add_argument('--present')
     separator = argv.index('--') if '--' in argv else len(argv)
     command = argv[separator + 1:] if separator < len(argv) else []
     a = p.parse_args(argv[:separator])
-    if not a.session:
-        p.error('--session is required outside a Codex session')
-    file = paths.path('state', 'sessions', paths.session_key(a.agent, a.session) + '.json')
-    if a.action == 'run':
-        return _operate(a, file, command)
-    with store.session_lock(file):
-        return _operate(a, file, command)
+    try:
+        sid = local.session_id(a)
+        file = local.session_file(a.agent, sid) if sid or a.action != 'checkpoints' else None
+        if a.name is not None and a.action not in ('checkpoint', 'resume'):
+            p.error('--name applies to checkpoint or resume')
+        if a.constraint and a.action != 'set':
+            p.error('--constraint applies to task set')
+        if command and a.action != 'run':
+            p.error('commands are accepted only by task run')
+        if a.action == 'handoff':
+            from honey import scope
+            view = scope.handoff(local.read_session(file))
+            print(json.dumps(view, indent=2) if a.json else scope.markdown(view))
+            return 0
+        if a.action in ('checkpoint', 'checkpoints', 'resume'):
+            from honey import checkpoints
+            result = checkpoints.operate(a, file)
+            if a.json:
+                print(json.dumps(result, indent=2))
+            elif a.action == 'checkpoints':
+                print('\n'.join(c['name'] for c in result['checkpoints']) or 'No checkpoints in this workspace.')
+            else:
+                print(('Saved ' if a.action == 'checkpoint' else 'Resumed ') + result['name'])
+            return 0
+        if a.action in ('run', 'status'):
+            return _operate(a, file, command)
+        with store.session_lock(file):
+            return _operate(a, file, command)
+    except (ValueError, OSError) as exc:
+        p.exit(2, f'honey task: {exc}\n')
 
 
 def _operate(a, file, command):
-    state = store.read_json(file, {}) or {}
+    from honey import local
+    state = local.read_session(file)
     task = state.get('task')
+    if task is not None and not isinstance(task, dict):
+        raise ValueError('invalid active task record')
     try:
         if a.action == 'run':
             from honey import verification
             if len(a.check) != 1:
                 raise ValueError('Choose exactly one required check')
             return verification.run(file, a.check[0], command)
-        if command:
-            raise ValueError('Commands are accepted only by task run')
         if a.action == 'set':
             if not a.mode:
                 raise ValueError('--mode is required')
@@ -334,7 +398,8 @@ def _operate(a, file, command):
             task = create(state, (task or {}).get('request', ''), a.mode, a.operation, cwd,
                           [_absolute(t, cwd) for t in a.target], a.check or None,
                           (task or {}).get('approved_actions', []),
-                          read_only=a.mode == 'inspect' and (task or {}).get('read_only', False))
+                          read_only=a.mode == 'inspect' and (task or {}).get('read_only', False),
+                          task_constraints=a.constraint)
         elif a.action == 'verify':
             if not task or task.get('mode') != 'execute' or len(a.check) != 1 or a.check[0] not in task['checks']:
                 raise ValueError('choose one required check from an execution task')
@@ -358,7 +423,7 @@ def _operate(a, file, command):
                 target = _absolute(a.absent or a.present, task['cwd'])
                 if target not in task['targets']:
                     raise ValueError('file check must refer to a declared target')
-                good = not os.path.lexists(target) if a.absent else os.path.exists(target)
+                good = _observed_path(target, 'absent' if a.absent else 'present')
                 if not good:
                     task['evidence'].pop(a.check[0], None)
                     store.write_json(file, state)

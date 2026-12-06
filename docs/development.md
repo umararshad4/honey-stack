@@ -33,6 +33,22 @@ Start with a bug fix, a UI change, a measurable performance change, and a task w
 
 For activation or routing changes, record the expected and actual mode, workflow, and learned rules. For release changes, compare the publishing step and the merge-to-published time separately using matching GitHub Actions runs. A local fixture can verify behavior but cannot establish live release speed.
 
+### Compare saved acceptance reports
+
+```bash
+honey experiment compare session-a.json session-b.json --json
+```
+
+Supply 2–20 local JSON files, up to 2 MiB each. Each report uses the following fields.
+
+```json
+{"schema_version": 1, "name": "session-a", "model": "model-a", "task": "workflow",
+ "baseline": "common-revision", "delusional": true, "elapsed_seconds": 2.5,
+ "checks": [{"id": "resume", "status": "passed"}]}
+```
+
+Use distinct report names, identical task, baseline, overlay setting and check IDs. Status is `passed`, `failed` or `skipped`. Fewer failures rank first, then fewer skips, then more passes. Equal scores share a rank. Only a sole fully passing leader wins. Elapsed time is descriptive. These files declare outcomes. Runs with different models or a single mode setting cannot establish a causal mode effect. [Frozen CLI acceptance harness](../evals/v2/README.md)
+
 ### Windows CI baseline
 
 On [the v1.9.0 Windows job](https://github.com/umararshad4/honey-stack/actions/runs/47448162970/job/145442821746), the job took 171 seconds. The longest individual test units included autoupdate (30.0s), ship shard 2 (22.6s), auto-release shards 1 and 2 (22.0s and 21.7s), and RSI delivery shard 3 (20.4s). These units overlap in the runner, so their durations cannot be added to estimate savings. Use the same commit and runner image when comparing worker counts or splitting these units across runners. Keep every test in the release gate.

@@ -30,8 +30,12 @@ def requests_delusional(prompt: str) -> bool:
 
 def defaults() -> dict:
     cfg = store.read_json(paths.path("config.json"), {}) or {}
-    legacy = cfg.get("modes") if isinstance(cfg, dict) else None
-    return {"mode": selected(cfg, selected(legacy))}
+    return {"mode": configured_mode(cfg)}
+
+
+def configured_mode(config) -> str:
+    legacy = config.get("modes") if isinstance(config, dict) else None
+    return selected(config, selected(legacy))
 
 
 def selected(state: dict, fallback: str = "direct") -> str:

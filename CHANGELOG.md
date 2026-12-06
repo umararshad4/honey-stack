@@ -10,6 +10,12 @@ Successful main CI automatically versions and publishes releases. Manual release
 
 ## [Unreleased]
 
+### Added
+
+- Offline session status with observed hook delivery, saved modes, outstanding checks and next actions.
+- Session-local Delusional CLI controls, durable task constraints, immutable workspace checkpoints, fresh resume and redacted handoffs.
+- Local acceptance report comparison with validated inputs, tied ranks and explicit evidence limits.
+
 ## [1.9.0] - 2026-12-04
 
 ### Changed

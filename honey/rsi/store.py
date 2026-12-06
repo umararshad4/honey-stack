@@ -68,24 +68,37 @@ def read_jsonl(file: str) -> list:
     return out
 
 
-def _mkstemp(directory: str):
+def _mkstemp(directory: str, dir_fd=None):
     """tempfile.mkstemp without importing tempfile (which pulls shutil, lzma and zstd into every hook)."""
     for attempt in range(100):
         tmp = os.path.join(directory, f".tmp-{os.getpid()}-{time.time_ns()}-{attempt}")
         try:
-            return os.open(tmp, os.O_RDWR | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0), 0o600), tmp
+            return os.open(tmp, os.O_RDWR | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0), 0o600, dir_fd=dir_fd), tmp
         except FileExistsError:
             continue
     raise FileExistsError(f"no unique temp name in {directory}")
 
 
-def write_json(file: str, obj, sort=False) -> None:
-    ensure_dir(os.path.dirname(file))
-    fd, tmp = _mkstemp(os.path.dirname(file))
-    with os.fdopen(fd, "w", encoding="utf-8", newline="") as f:
-        json.dump(obj, f, ensure_ascii=False, indent=1, sort_keys=sort)
-        f.write("\n")
-    replace(tmp, file)
+def write_json(file: str, obj, sort=False, *, create_only=False, dir_fd=None) -> None:
+    directory = os.path.dirname(file)
+    if dir_fd is None:
+        ensure_dir(directory)
+    fd, tmp = _mkstemp(directory, dir_fd)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="") as f:
+            json.dump(obj, f, ensure_ascii=False, indent=1, sort_keys=sort)
+            f.write("\n")
+        if not create_only:
+            replace(tmp, file)
+        elif WINDOWS:
+            os.rename(tmp, file)  # Windows rename refuses an existing destination.
+        else:
+            os.link(tmp, file, src_dir_fd=dir_fd, dst_dir_fd=dir_fd)
+            os.unlink(tmp, dir_fd=dir_fd)
+    except BaseException:
+        with contextlib.suppress(FileNotFoundError):
+            os.unlink(tmp, dir_fd=dir_fd)
+        raise
 
 
 def write_jsonl(file: str, rows: list) -> None:
