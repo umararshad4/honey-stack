@@ -51,7 +51,9 @@ def say(p):
     return ctx_text(hook("claude", dict(C, hook_event_name="UserPromptSubmit", prompt=p)))
 
 
-assert say("fix the date bug in the invoice export") == ""  # plain prompt: no added context
+plain = say("fix the date bug in the invoice export")
+assert 'Task scope (execute)' in plain and 'verification' in plain, plain
+assert 'Session asks' not in plain  # ordinary prompts get compact status, not an ask-log replay
 q = say("no i am just asking whether we can deploy to staging")
 assert "answer" in q.lower() and "change" in q.lower(), q
 

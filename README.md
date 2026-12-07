@@ -49,11 +49,21 @@ Work as usual: honey sizes each task and picks the right skill. To steer it, sen
 
 Modes change how much is explained, not how carefully work is done. Sizing, verification and safety apply in every mode.
 
-### Inspect or hand off a session
+### Automatic task continuity
+
+With working native hooks, Honey records explicit constraints such as “Preserve the public API”, restores them after compaction, and saves recovery scope plus a redacted handoff on Stop, compaction, interrupt and session end. A new session in the same workspace can say **“Continue”** to recover one unfinished task with fresh checks. Fresh requests start fresh; multiple unfinished tasks are reported instead of choosing the latest. No old approvals or proof transfer.
+
+Startup and new-task context includes status and missing checks. Stop also compares compatible existing JSON reports in `reports/`, `evals/reports/`, `evals/*/reports/` and `.honey/experiments/`. These are declared reports, not new model runs. Discovery is bounded; unsafe or incomplete discovery selects no winner.
+
+This is enabled by default. Set `"automation": {"enabled": false}` in `~/.honey/config.json` to opt out, or pause the session with `honey off`. Your agent can manage the commands below; you do not need to run them for every task.
+
+### Inspect or save a named milestone
 
 Run `honey status --session ID` in a terminal to see hook delivery, saved modes, the active task and missing checks. Save the overlay directly with `honey delusional on --session ID`. Both commands accept `--agent codex|claude` and `--json`.
 
-Use `honey task handoff` for a redacted Markdown summary. To continue elsewhere, save a named checkpoint and resume it from the same workspace. [Task scope and checkpoint examples](docs/task-evidence.md)
+Use `honey task handoff` for a redacted Markdown summary. Named checkpoints remain available when you want an immutable milestone or explicit selection among tasks. [Task scope and checkpoint examples](docs/task-evidence.md)
+
+Save Delusional mode for future sessions once with `honey delusional auto --default --session ID` (activates automatically only on ambitious/architecture asks and stays off on routine or tight-scope work) or `on --default`. A session-local `off` overrides that default. Run `honey rsi analyze` for noise-filtered session, Delusional A/B, rule enforcement, and RSI health diagnostics.
 
 ### Ship in one call
 

@@ -25,6 +25,16 @@ Known shell/read/edit payloads, including `exec_command` with `cmd`, are normali
 
 ## Resume unfinished work
 
+Native lifecycle hooks use this workflow automatically by default. Explicit imperative constraints are inferred from user prompts, bounded to 12 and redacted; quoted examples and fenced code are excluded. This is a heuristic, not complete natural-language understanding. The agent can use `--constraint` or `--clear-constraints` to correct the recorded scope. Overflow is reported instead of silently dropping another requirement.
+
+Stop, compaction, interrupt and session end save validated task scope in `HONEY_HOME/state/workflows/<canonical-workspace-hash>/recovery.json`. Each workspace keeps at most eight latest session scopes. The session record also contains a redacted handoff. These rolling recovery saves do not change or replace immutable named checkpoints.
+
+On a new session's clear “Continue” or “Resume”, Honey restores scope only when exactly one unfinished saved task matches the same host and canonical workspace and the destination has no task. A newer, active, paused or read-only source contract prevents loading an older save. It creates a new task ID, removes old authority/history/proof and requires all checks again. Fresh requests, completed checks, another workspace/host and ambiguous queues are not resumed. The source remains recoverable if destination persistence fails; a later destination boundary adopts the scope. Saving and recovery failures appear in automatic diagnostics without blocking the host.
+
+Startup/new-task context surfaces status and missing checks. Report comparison runs at Stop over bounded conventional report directories (listed in the README). It never executes report contents or starts evaluations, and incomplete discovery produces no winner. Missing native events cannot perform these actions; read-only global bootstrap remains read-only and does not simulate them. Disable with `"automation": {"enabled": false}` in Honey configuration.
+
+The commands below are optional explicit controls; an agent can run them for a named milestone, a corrected contract or an explicit handoff.
+
 Run these commands from the project directory. Pass `--cwd PATH` to select it explicitly.
 
 ```bash

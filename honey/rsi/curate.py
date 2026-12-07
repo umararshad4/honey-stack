@@ -17,6 +17,10 @@ JIT_MAX = 2  # learned rules added to one prompt when its words match their WHEN
 # Words every WHEN clause uses ("the user asks …"); they say nothing about the situation.
 CUE_NOISE = frozenset("user users asks ask asked asking says said wants want tells told request requests message "
                       "session thread agent assistant answer reply earlier this that whether about".split())
+CUE_NOISE_STEMS = frozenset(text.stem(w) for w in CUE_NOISE)
+_ADVISORY_RECEIPT_COMPLAINT = re.compile(
+    r"(?:advisory|receipt|status block|verification).*(?:did not|didn't|does not|doesn't|allowed|not block).*(?:block|stop)"
+    r"|(?:did not|didn't|does not|doesn't)\s+block\s+(?:the\s+)?stop", re.I)
 MAX_ACTIVE_GLOBAL, MAX_ACTIVE_PROJECT, MAX_SKILL_LINES = 25, 10, 12
 STALE_DAYS, ARCHIVE_DAYS, USER_STATED_MULT, CANDIDATE_EXPIRE_DAYS = 30, 90, 2, 45
 MATCH = 0.6
@@ -276,21 +280,45 @@ def _applies(b: dict, agent: str, project: str) -> bool:
     return b.get("status") == "active" and b.get("scope") in ("global", "user", f"project:{project}", f"agent:{agent}")
 
 
-def relevant(agent: str, project: str, prompt: str, skip=(), limit: int = JIT_MAX) -> list:
-    """Active rules outside the session brief whose WHEN shares enough words with this prompt."""
-    words = set(text.keywords(prompt, 40)) - CUE_NOISE
+def needs_reinforcement(b: dict) -> bool:
+    """Active rule violated repeatedly despite being in the ledger; earns just-in-time turn reminders."""
+    return (b.get("status") == "active" and b.get("violations", 0) >= 2
+            and b.get("violations", 0) > b.get("helpful", 0))
+
+
+def _prompt_cues(s: str) -> set:
+    words = text.stem_tokens(s) - CUE_NOISE_STEMS
+    if re.search(r"https?://", s or "", re.I):
+        words.add("link")
+    return words
+
+
+def relevant(agent: str, project: str, prompt: str, skip=(), limit: int = JIT_MAX, *,
+             reinforce_skip=()) -> list:
+    """Active rules whose WHEN matches this prompt (overflow rules once, plus high-violation rules JIT)."""
+    words = _prompt_cues(prompt)
     if len(words) < 2:
         return []
     hits = []
     for b in load():
-        if b.get("id") in skip or b.get("when") == "always" or not _applies(b, agent, project):
+        if b.get("when") == "always" or not _applies(b, agent, project):
             continue
-        cue = set(text.keywords(clean_when(b.get("when", "")), 12)) - CUE_NOISE
+        bid = b.get("id")
+        is_reinforced = needs_reinforcement(b)
+        if is_reinforced:
+            if bid in reinforce_skip:
+                continue
+        elif bid in skip:
+            continue
+        cue = _prompt_cues(clean_when(b.get("when", "")))
+        if not cue:
+            continue
         shared = len(cue & words)
-        if shared >= 3 or shared >= 2 and shared / max(len(cue), 1) >= 0.5:
-            hits.append((shared, score(b), b))
-    hits.sort(key=lambda h: (h[0], h[1]), reverse=True)
-    return [b for _, _, b in hits[:limit]]
+        ratio = shared / max(len(cue), 1)
+        if shared >= 3 or (shared >= 2 and (ratio >= 0.4 or len(cue) <= 6)):
+            hits.append((1 if is_reinforced else 0, shared, ratio, score(b), b))
+    hits.sort(key=lambda h: (h[0], h[1], h[2], h[3]), reverse=True)
+    return [b for *_, b in hits[:limit]]
 
 
 def brief(agent: str, project: str) -> tuple:
@@ -420,8 +448,9 @@ def _bump_scorecard(skill: str, field: str, agent: str) -> None:
 
 
 def observe_only(key: str, rows: list) -> None:
-    """Deterministic bookkeeping for every session, reflected or not: skill scorecards and weekly counts."""
+    """Deterministic bookkeeping for every session, reflected or not: skill scorecards, rule injection counts and weekly counts."""
     agent = key.split("-", 1)[0]
+    injected_ids = set()
     for r in rows:
         if r.get("e") == "skill":
             _bump_scorecard(r.get("name", ""), "inv_user" if r.get("by") == "user" else "inv_model", agent)
@@ -433,13 +462,27 @@ def observe_only(key: str, rows: list) -> None:
                     or r.get("feedback_kind") != ("accept" if outcome == "pos" else "behavior")):
                 outcome = "uncertain"
             _bump_scorecard(r.get("name", ""), outcome, agent)
+        elif r.get("e") == "inject" and isinstance(r.get("ids"), list):
+            injected_ids.update(i for i in r["ids"] if isinstance(i, str))
+    if injected_ids:
+        ledger = load()
+        touched = False
+        for b in ledger:
+            if b.get("id") in injected_ids:
+                b["injected"] = b.get("injected", 0) + 1
+                touched = True
+        if touched:
+            save(ledger)
     prof = store.read_json(paths.path("profile.json"), {}) or {}
     week = time.strftime("%G-W%V", time.gmtime())
     w = prof.setdefault("weekly", {}).setdefault(f"{week}:{agent}", {"sessions": 0, "user_turns": 0, "correction": 0, "still": 0,
                                                                        "frustration": 0, "accept": 0, "continue": 0, "false_done": 0,
                                                                        "unneeded_q": 0, "tool_fail": 0, "compact": 0, "notes": 0})
-    w["sessions"] += 1
+    has_activity = any(r.get("e") in ("tool", "skill", "note") or (r.get("e") == "prompt" and r.get("origin") == "user") for r in rows)
+    if has_activity:
+        w["sessions"] += 1
     holdout = any(r.get("e") == "start" and r.get("holdout") for r in rows)
+    delusional_session = any(r.get("e") == "start" and r.get("delusional") for r in rows)
     last_stop = None
     for r in rows:
         e = r.get("e")
@@ -451,6 +494,13 @@ def observe_only(key: str, rows: list) -> None:
             if holdout:
                 w["holdout_turns"] = w.get("holdout_turns", 0) + 1
                 w["holdout_correction"] = w.get("holdout_correction", 0) + ("correction" in sig)
+            turn_delu = bool(r.get("delusional")) or delusional_session
+            if turn_delu:
+                w["delusional_turns"] = w.get("delusional_turns", 0) + 1
+                w["delusional_correction"] = w.get("delusional_correction", 0) + ("correction" in sig)
+            else:
+                w["plain_turns"] = w.get("plain_turns", 0) + 1
+                w["plain_correction"] = w.get("plain_correction", 0) + ("correction" in sig)
             if (last_stop and last_stop.get("done") and sig & {"correction", "still", "error_paste"}
                     and r.get("feedback_kind", "behavior") == "behavior"):
                 w["false_done"] += 1
@@ -469,8 +519,10 @@ def observe_only(key: str, rows: list) -> None:
                 if field in metrics.FIELDS and type(value) in (int, float) and value >= 0:
                     name = "eff_" + field
                     w[name] = w.get(name, 0) + value
-    if holdout:
+    if holdout and has_activity:
         w["holdout_sessions"] = w.get("holdout_sessions", 0) + 1
+    if delusional_session and has_activity:
+        w["delusional_sessions"] = w.get("delusional_sessions", 0) + 1
     store.write_json(paths.path("profile.json"), prof, sort=True)
 
 
@@ -549,8 +601,9 @@ def apply_reflection(result: dict, key: str, ids_map: dict, meta: dict) -> dict:
     for m in (result or {}).get("toolkit_misfires", [])[:4]:
         ev = _evidence(m.get("evidence"), ids_map, key, quar)
         issue = text.redact(m.get("issue", ""), 180)
-        if ev and issue and not text.injection_hit(issue):
-            proposal = review.add(1, "toolkit_fix", f"{text.redact(m.get('component', ''), 60)}: {issue}"[:100], issue,
+        comp = text.redact(m.get("component", ""), 60)
+        if ev and issue and not text.injection_hit(issue) and not _ADVISORY_RECEIPT_COMPLAINT.search(f"{comp} {issue}"):
+            proposal = review.add(1, "toolkit_fix", f"{comp}: {issue}"[:100], issue,
                                   "Investigate the component; propose a minimal fix in /rsi review.", ev,
                                   "misfire:" + m.get("component", "") + issue[:60])
             if isinstance(proposal, dict) and external_tool(f"{m.get('component', '')} {issue}") and not proposal.get("external"):

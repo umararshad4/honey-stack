@@ -2,8 +2,6 @@
 from __future__ import annotations
 
 import math
-import os
-import shlex
 
 from honey.hashing import sha256
 
@@ -23,30 +21,12 @@ def _category(event):
     if event.get("kind") != "shell":
         return "mutation" if event.get("kind") in ("edit", "opaque") else None
     cmd = event.get("command") or ""
-    # A shell expression can run extra commands. Never assume it was a pure read.
-    if any(s in cmd for s in (";", "&&", "||", "|", ">", "<", "$", "`", "\n")):
-        return "mutation"
-    try:
-        args = shlex.split(cmd)
-    except ValueError:
-        return "mutation"
-    if not args:
+    if not cmd.strip():
         return None
-    exe = os.path.basename(args[0])
-    if exe in ("pytest", "jest", "vitest", "ruff", "mypy", "tsc"):
-        return "check"
-    if exe in ("npm", "pnpm", "yarn", "bun") and len(args) > 1 and (args[1] in ("test", "lint", "typecheck")
-            or len(args) > 2 and args[1] == 'run' and args[2] in ('test', 'lint', 'typecheck')):
-        return "check"
-    if exe.startswith("python") and len(args) > 1 and (args[1] in ("-m",) and len(args) > 2 and args[2] in ("pytest", "unittest")
-            or args[1].startswith("tests/") or os.path.basename(args[1]).startswith("test_")):
-        return "check"
-    if exe in ("cat", "head", "tail", "rg", "grep", "ls", "stat", "wc", "du", "df"):
-        return "read"
-    if exe == "sed" and not any(a == "-i" or a.startswith("-i") for a in args[1:]):
-        return "read"
-    if exe == "git" and len(args) > 1 and args[1] in ("status", "diff", "log", "show", "ls-files", "rev-parse"):
-        return "read"
+    from honey import tasks
+    kind = tasks.command_kind(cmd)
+    if kind in ("read", "check"):
+        return kind
     return "mutation"
 
 

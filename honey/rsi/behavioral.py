@@ -109,7 +109,8 @@ def prepare(source: str, worktree: str, skill: str, evidence: dict) -> tuple:
     selected.update(p.name for p in base.iterdir() if p.is_dir()
                     and fnmatch.fnmatch(p.name, "*" + skill + "*")
                     and ((p / "prompt.md").is_file() or (p / "case.yaml").is_file()))
-    suite = Path(tempfile.mkdtemp(prefix=".honey-eval-", dir=worktree))
+    # `claude plugin eval --eval-dir` requires a plain directory name starting with a letter or digit.
+    suite = Path(tempfile.mkdtemp(prefix="honey-eval-", dir=worktree))
     shutil.copy2(base / MANIFEST, suite / MANIFEST)
     digests = {}
     for name in sorted(selected):

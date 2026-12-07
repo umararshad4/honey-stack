@@ -140,6 +140,25 @@ def reconcile(settings=None):
 DUPLICATE_SIMILARITY = 0.5  # title overlap at which a new suggestion joins an open issue (#92/#93 scored 0.6)
 
 
+def _open_skill_new_twin(proposal):
+    """Another locally-known open published skill_new issue for overlapping keywords, else None."""
+    stems = text.stem_tokens(proposal.get('title', '') + ' ' + ' '.join(
+        e.get('q', '') for e in (proposal.get('evidence') or [])[:3] if isinstance(e, dict)))
+    if not stems:
+        return None
+    for other in review.all_proposals():
+        if other.get('id') == proposal.get('id') or other.get('type') != 'skill_new':
+            continue
+        issue = other.get('github_issue') or {}
+        if issue.get('state') != 'published' or issue.get('remote_state') == 'closed' or not issue.get('url'):
+            continue
+        other_stems = text.stem_tokens(other.get('title', '') + ' ' + ' '.join(
+            e.get('q', '') for e in (other.get('evidence') or [])[:3] if isinstance(e, dict)))
+        if other_stems and len(stems & other_stems) / len(stems | other_stems) >= 0.4:
+            return {'url': issue['url']}
+    return None
+
+
 def _open_twin(proposal, issues):
     """An open RSI issue that already describes this suggestion, else None."""
     title = public_text(proposal.get('title'), 160)
@@ -187,7 +206,8 @@ def suggestions(settings):
                                             'updated': text.now()}
                 save(proposal)
                 continue
-            twin = None if found or proposal.get('type') == 'skill_new' else _open_twin(proposal, issues)
+            twin = None if found else (
+                _open_skill_new_twin(proposal) if proposal.get('type') == 'skill_new' else _open_twin(proposal, issues))
             if twin:
                 proposal['github_issue'] = {'state': 'duplicate', 'repository': repo, 'url': twin['url'],
                                             'updated': text.now()}

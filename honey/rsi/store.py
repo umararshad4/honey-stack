@@ -18,11 +18,14 @@ def ensure_dir(p: str) -> str:
     return p
 
 
-def replace(src: str, dst: str) -> None:
+def replace(src: str, dst: str, *, dir_fd=None) -> None:
     """os.replace, retried briefly: Windows refuses to replace a file another process has open."""
     for attempt in range(RETRIES):
         try:
-            os.replace(src, dst)
+            if dir_fd is None:
+                os.replace(src, dst)
+            else:
+                os.replace(src, dst, src_dir_fd=dir_fd, dst_dir_fd=dir_fd)
             return
         except PermissionError:
             if not WINDOWS or attempt == RETRIES - 1:
@@ -89,7 +92,7 @@ def write_json(file: str, obj, sort=False, *, create_only=False, dir_fd=None) ->
             json.dump(obj, f, ensure_ascii=False, indent=1, sort_keys=sort)
             f.write("\n")
         if not create_only:
-            replace(tmp, file)
+            replace(tmp, file, dir_fd=dir_fd)
         elif WINDOWS:
             os.rename(tmp, file)  # Windows rename refuses an existing destination.
         else:

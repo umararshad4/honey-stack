@@ -45,8 +45,9 @@ def context(agent: str, session=None) -> str:
         value = store.read_json(file, {})
         if isinstance(value, dict):
             saved = value
-    state = {'mode': modes.selected(saved, modes.defaults()['mode']),
-             'delusional': saved.get('delusional') is True}
+    defaults = modes.defaults()
+    state = {'mode': modes.selected(saved, defaults['mode']),
+             'delusional': saved.get('delusional', defaults.get('delusional', False)) is True}
     if saved.get('off'):
         return 'Honey is paused for this session. Honor honey off until the user resumes it.'
     report = health.report(agent, session)

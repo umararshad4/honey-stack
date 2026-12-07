@@ -9,10 +9,13 @@ SYSTEM_ORIGIN = re.compile(
     r"^\s*(?:<(?:task-notification|system-reminder|local-command-(?:stdout|stderr|caveat)|bash-(?:input|stdout|stderr)"
     r"|user-prompt-submit-hook|teammate-message|command-(?:name|message|args))\b"
     r"|Caveat: The messages below were generated|\[Request interrupted|\[SYSTEM NOTIFICATION"
-    # Host-generated turns (T3 Code and similar apps): handoffs, side chats, restarts, PR and job notices.
+    # Host-generated turns (T3 Code, Codex autocomplete and similar apps): handoffs, side chats, restarts, PR, delegated and job notices.
     r"|This is an app-generated (?:request|message)|Context handoff \(|Note: the T3 server restarted"
     r"|You are in a side chat beside the main thread|\[T3 Code:|Update on pull request #\d+"
     r"|Background command completed \(|Continue where you left off\. Your last turn"
+    r"|Predict the next message the user will send in this conversation\b"
+    r"|Delegated task (?:node:)?delegated-task:"
+    r"|Task id [\"'][^\"']+[\"'] finished with result:"
     r"|# Overview\s+Generate \d+ to \d+ hyperpersonalized)", re.I)
 
 NOTE = re.compile(r"^\s*(?:rsi|remember|honey)\s*(?:\((?P<scope>project|codex|claude|skill:[\w:-]{1,60})\))?\s*:\s*(?P<text>.{3,400})", re.I | re.S)

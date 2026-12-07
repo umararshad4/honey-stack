@@ -12,7 +12,7 @@ Rules:
 7. Project facts (stack, architecture, URLs, commands) belong to the agent's own project memory. Count them in project_facts_dropped and don't emit them.
 8. Label each ACTIVE RULE INJECTED whose situation came up: helpful (followed, no correction), violated (the user had to correct the same thing), harmful (following it caused a correction). Omit rules whose situation never came up.
 9. skill_feedback: for each skill in the timeline, say whether it worked, failed, misfired (fired when it shouldn't have) or was missed (should have fired), with evidence.
-10. toolkit_misfires: a hook, injection or rule of the toolkit itself that caused friction.
+10. toolkit_misfires: a real bug in a hook, injection or rule of honey-stack itself (false positives, crashes, wrong skill routing). Do NOT file a misfire just because `receipt_gap` is advisory and did not block Stop — non-blocking Stop is by design. Do NOT file misfires for third-party/host tools (MCP servers, Playwright, preview browser).
 11. progress: domains (short tags like "git-delivery", "react-state", "debugging") where the user is growing (fewer corrections, cleaner asks) or repeating (the same correction class again).
 12. At most 5 candidates. An empty candidates list with a none_reason is a valid and common answer.
 13. enforcer: null for a first-time lesson. When the same mistake repeats (an update to an existing rule, or a "repeating" domain), propose the strongest check that would have caught it — level type > lint (its error names the fix) > test > guard (shell commands) > prose last — and a one-line suggestion for that check.

@@ -22,6 +22,41 @@ DIRECTIVE = re.compile(
     r"only (?:use|change|touch|edit)|without (?:changing|touching|asking)|keep (?:the|it|them|using)|preserve)\b", re.I)
 GUIDE = re.compile(r"\b(?:guidelines?|requirements?|rules|instructions|spec|acceptance criteria|style guide|brand)\b", re.I)
 SENTENCE = re.compile(r"[^.!?\n]+[.!?]?")
+TASK_DIRECTIVE = re.compile(r"^(?:[-*]\s*)?(?:always|never|do not|don't|dont|keep|preserve|only|must|make sure)\b", re.I)
+
+
+def directives(prompt):
+    """Explicit imperative constraints, not quoted examples or instructions in code."""
+    body = re.sub(r'```[\s\S]*?(?:```|\Z)|~~~[\s\S]*?(?:~~~|\Z)|^\s*>[^\n]*',
+                  '', prompt[:12000], flags=re.M)
+    rows = []
+    for raw in _sentences(body):
+        value = ' '.join(raw.split())
+        if 12 <= len(value) <= 300 and TASK_DIRECTIVE.search(value) and not value.endswith('?'):
+            value = text.redact(value, 300)
+            if value and value.casefold() not in {row.casefold() for row in rows}:
+                rows.append(value)
+                if len(rows) == 13:
+                    break
+    return rows
+
+
+def _sentences(body):
+    """Keep quoted operands and examples intact; apostrophes inside words are not quotes."""
+    start, quote = 0, None
+    for index, char in enumerate(body):
+        prior = body[index - 1] if index else ''
+        if char in ('"', "'") and prior != '\\':
+            if quote == char:
+                quote = None
+            elif quote is None and not prior.isalnum():
+                quote = char
+        following = body[index + 1:index + 2]
+        if quote is None and (char == '\n' or char in '.!?' and (not following or following.isspace())):
+            yield body[start:index + 1]
+            start = index + 1
+    if start < len(body):
+        yield body[start:]
 
 
 def note_prompt(state: dict, prompt: str) -> None:

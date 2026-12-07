@@ -35,7 +35,7 @@ def main(argv: list) -> int:
         print("""usage: honey COMMAND [OPTIONS]
 
   status [--agent HOST] [--session ID] [--json]   Inspect one session offline
-  delusional on|off|status                        Control its saved overlay
+  delusional on|off|auto|status                   Control its saved overlay
   task set|status|verify|run                      Declare scope and record evidence
   task checkpoint|checkpoints|resume|handoff      Save scope or prepare a handoff
   experiment compare FILE FILE [FILE ...]         Rank comparable acceptance reports

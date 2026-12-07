@@ -15,10 +15,16 @@ _BARE = re.compile(r"^(?:honey\s+(?P<args>.+)|stop honey)$")
 DELUSIONAL = re.compile(r"\bdelusional\b", re.IGNORECASE)
 DELUSIONAL_COMMAND = re.compile(
     r"\s*(?:(?:honey|/(?:honey:)?honey|\$honey|@honey)\s+)?"
-    r"delusional(?:\s+mode)?\s+(on|off|status)[.!?]?\s*", re.IGNORECASE)
+    r"delusional(?:\s+mode)?\s+(on|off|auto|status)[.!?]?\s*", re.IGNORECASE)
 DELUSIONAL_ONCE = re.compile(r"^\s*(?:honey\s+)?delusional\s+once\s*:\s*(?=\S)", re.IGNORECASE)
 DELUSIONAL_TYPO = re.compile(
-    r"\s*(?:honey\s+)?(?:deluionsal|delusiona)\s+(?:mode(?:\s+on)?|on|off|status)[.!?]?\s*", re.IGNORECASE)
+    r"\s*(?:honey\s+)?(?:deluionsal|delusiona)\s+(?:mode(?:\s+on)?|on|off|auto|status)[.!?]?\s*", re.IGNORECASE)
+AUTO_DELUSIONAL = re.compile(
+    r"\b(?:10x|100x|moonshot|redesign|re-?architect|from scratch|big improvements?"
+    r"|make (?:it|this) (?:much |way |far |significantly )?(?:better|faster|smarter|more intelligent)"
+    r"|overhaul|rethink|breakthrough|ambitious|out(?:side)? (?:of )?the box|novel approach"
+    r"|architecture|bottleneck|optimi[sz](?:e|ation)|performance)\b", re.IGNORECASE)
+_ROUTINE_GIT = re.compile(r"^\s*(?:please\s+)?(?:commit|push|merge|open (?:a )?pr|create (?:a )?pr|resolve conflicts?|ship)\b", re.IGNORECASE)
 
 
 def requests_delusional(prompt: str) -> bool:
@@ -28,9 +34,25 @@ def requests_delusional(prompt: str) -> bool:
     return not inquiry and bool(DELUSIONAL.search(unquoted))
 
 
+def requests_auto_delusional(prompt: str, *, tight_scope: bool = False) -> bool:
+    """True when `delusional auto` sees an open-ended design/optimization/leap prompt."""
+    if tight_scope:
+        return False
+    unquoted = re.sub(r'```[\s\S]*?(?:```|\Z)|`[^`]*`|"[^"]*"|^\s*>[^\n]*', '', prompt or '', flags=re.MULTILINE).strip()
+    if len(unquoted) < 24 or _ROUTINE_GIT.match(unquoted):
+        return False
+    inquiry = re.match(r"\s*(?:what|why|how|is|does|can you explain|explain)\b", unquoted, re.IGNORECASE)
+    return not inquiry and bool(AUTO_DELUSIONAL.search(unquoted))
+
+
 def defaults() -> dict:
     cfg = store.read_json(paths.path("config.json"), {}) or {}
-    return {"mode": configured_mode(cfg)}
+    values = {"mode": configured_mode(cfg)}
+    if isinstance(cfg, dict) and type(cfg.get('delusional')) is bool:
+        values['delusional'] = cfg['delusional']
+    if isinstance(cfg, dict) and type(cfg.get('delusional_auto')) is bool:
+        values['delusional_auto'] = cfg['delusional_auto']
+    return values
 
 
 def configured_mode(config) -> str:
@@ -108,23 +130,53 @@ def indicator(state: dict) -> str:
     badge = "🍯 HONEY · " + selected(state)
     if state.get("delusional"):
         return badge + " · Delusional mode is on"
-    return badge + " · Delusional mode is on (this turn)" if state.get("delusional_once") else badge
+    if state.get("delusional_once"):
+        return badge + (" · Delusional mode (auto)" if state.get("delusional_auto_turn") else " · Delusional mode is on (this turn)")
+    return badge
 
 
 DELUSIONAL_GUIDANCE = (
-            "For substantive work, name the outcome that matters and imagine a 10x improvement or a qualitatively "
-            "better result. Think outside the box: identify the assumption or bottleneck setting the ceiling. "
-            "Compare the straightforward approach with materially different options: eliminate a step, change the "
-            "design, or borrow a technique from another domain. Use a small experiment or prototype when it could "
-            "change the decision. Choose by user impact, evidence, complexity and reversibility. Carry the strongest "
-            "feasible option through within the user's scope and permissions. Keep simple tasks simple. "
-            "When a target is measurable, record a baseline and compare against it using the same conditions. "
-            "If a bold idea fails its probe, use what you learned and move to the next feasible option. "
-            "Treat extreme targets as aspirational, verify actual results, and report what remains unproven.")
+    "Delusional protocol (substantive work only; keep routine or tight-scope asks minimal):\n"
+    "1. Baseline first: before editing, run and record the exact unmodified benchmark, failing repro, line count, or test command.\n"
+    "2. Ceiling & structural reframe: Think outside the box—identify the assumption or bottleneck setting the ceiling, "
+    "and compare the obvious incremental patch against a structural redesign:\n"
+    "   - Performance: measure the hot path first; eliminate nested scans, repeated parsing, or redundant allocations by changing the algorithm or data layout.\n"
+    "   - Simplification: inspect all callers and tests first; delete dead or single-use indirection layers outright instead of keeping compatibility shims for uncalled internal symbols.\n"
+    "   - Correctness & invariants: audit cross-method state transitions and adversarial sequences (re-running setup/updates on live state, non-monotonic or out-of-order inputs, boundary/negative values, failure atomicity) and lock each invariant with a test.\n"
+    "3. Scope arbitration: override 'smallest incremental change' ONLY on that named bottleneck; keep surrounding code minimal, "
+    "reversible, and within user scope and permissions. Use a quick isolated probe when a bold bet is uncertain; if it fails its "
+    "probe, use what you learned and move to the next feasible option.\n"
+    "4. Same-oracle proof: never weaken or edit the measuring test or benchmark. Re-run the exact baseline command and full "
+    "suite after editing, report measured `before -> after` numbers plainly, treat extreme targets as aspirational, and state "
+    "what remains unproven. For explicit extreme targets (`speed`, `delete`, `bugs`, `invariants`), apply `stretch` guardrails.")
+
+
+_BASELINE_CMD = re.compile(
+    r"(?:^|[;&|]\s*)(?:env\s+\S+=\S+\s+)*(?:time\s+)?"
+    r"(?:python3?|pytest|py\.test|node|npm|pnpm|yarn|bun|npx|uv|cargo|go|make|hyperfine|bench\b|wc\b)",
+    re.IGNORECASE,
+)
+
+
+def is_baseline_command(command: str) -> bool:
+    """True when a pre-edit shell command plausibly measures a baseline (test, benchmark, or LOC check)."""
+    cmd = (command or "").strip()
+    return bool(cmd) and bool(_BASELINE_CMD.search(cmd))
 
 
 def delusional_context(state: dict) -> str:
     return f"Begin the reply with `{indicator(state)}`. " + DELUSIONAL_GUIDANCE
+
+
+def delusional_turn_context(state: dict, *, full: bool = True, tight_scope: bool = False) -> str:
+    """Compact on follow-up turns and tight-scope asks; full guidance on activation, once/auto, or compaction."""
+    if tight_scope:
+        return (f"Begin the reply with `{indicator(state)}`. "
+                "Tight scope requested: hold back 10x/blue-sky expansions on this turn and stick strictly to the stated ticket/ask.")
+    if full:
+        return delusional_context(state)
+    return (f"Begin the reply with `{indicator(state)}`. "
+            "Keep Delusional mode anchored to measured baselines and real bottlenecks; keep routine steps minimal and strictly in scope.")
 
 
 def _skill(agent: str, name: str) -> str:

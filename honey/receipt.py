@@ -12,6 +12,20 @@ NOT_DONE = re.compile(r"\bnot\s+(?:yet\s+)?done\b", re.I)
 ASKS_DONE = re.compile(r"(?im)^\W*asks?\W*:.*\bdone\b")
 DONE = re.compile(r'\b(done|fixed|completed?|implemented|removed|uninstalled|disabled|enabled|configured|all (?:tests|checks) pass(?:ed)?)\b', re.I)
 UNRESOLVED = re.compile(r"\b(not (?:yet )?(?:done|fixed|complete)|(?:remains?|still) unverified|unable to|could not|couldn't|verification (?:failed|pending))\b", re.I)
+PERF_CLAIM = re.compile(
+    r"\b(?:\d+(?:\.\d+)?x\s+(?:faster|speedup|improvement|reduction)|"
+    r"\d+(?:\.\d+)?%\s+(?:faster|slower|less|fewer|reduction|smaller)|"
+    r"(?:much|significantly|dramatically|order[- ]of[- ]magnitude)\s+(?:faster|smaller|cleaner)|"
+    r"(?:sped\s+up|speedup|reduced\s+(?:latency|runtime|time|loc|lines|overhead|allocations)|"
+    r"cut\s+(?:runtime|latency|lines|loc|code)\s+by))\b",
+    re.I,
+)
+DELTA_PROOF = re.compile(
+    r"(?:\d[\d.,]*\s*(?:ms|s|us|µs|ns|%|lines?|loc|ops/s|req/s|kb|mb|x)?\s*(?:->|→)\s*\d[\d.,]*|"
+    r"\bfrom\s+\d[\d.,]*\s*(?:ms|s|us|µs|ns|%|lines?|loc|kb|mb)?\s+to\s+\d[\d.,]*|"
+    r"\bbaseline\b[^.\n]{0,40}\d)",
+    re.I,
+)
 
 
 def check(payload: dict, state: dict):
@@ -34,6 +48,13 @@ def check(payload: dict, state: dict):
         if verdict and verdict.group(1).lower() != "verified" and claimed:
             state["nagged"] = True
             return "verdict", f"claimed done while the status block says Verdict: {verdict.group(1).upper()}"
+        if state.get("delusional_turn") and PERF_CLAIM.search(body) and not UNRESOLVED.search(body):
+            if not state.get("delusional_baseline"):
+                state["nagged"] = True
+                return "delusional_baseline", "Delusional turn claimed a measurable improvement without an observed pre-edit baseline"
+            if not DELTA_PROOF.search(body):
+                state["nagged"] = True
+                return "delusional_delta", "Delusional turn claimed a measurable improvement without reporting measured before -> after numbers"
         return None
     state["nagged"] = True
     return "receipt", "edit turn ended without the status block (`Verdict: …`, `Checks run: … Skipped: … Risk: …`)"

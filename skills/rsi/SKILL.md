@@ -1,6 +1,6 @@
 ---
 name: rsi
-description: "honey RSI: review what it learned, coach on your progress, save or forget learnings, pause it. Subcommands: status, autonomy, improve, review, coach, bootstrap, why, forget, note, brief, audit, guards, radar, weekly, costs, revert, off, on."
+description: "honey RSI: review what it learned, analyze sessions and Delusional A/B impact, coach on your progress, save or forget learnings, pause it. Subcommands: status, analyze, autonomy, improve, review, coach, bootstrap, why, forget, note, brief, audit, guards, radar, weekly, costs, revert, off, on."
 disable-model-invocation: true
 license: MIT
 metadata:
@@ -30,6 +30,7 @@ For the CLI subcommands below, run `honey rsi <sub>`. If `honey` isn't on PATH, 
 | brief | `honey rsi brief` | Show the learned-preferences block every session gets |
 | audit | `honey rsi audit` | List toolkit misfires found in the current config |
 | coach | `honey rsi coach` | Show the report as-is. It is evidence-based and cites the data behind each point |
+| analyze | `honey rsi analyze [--days 30] [--json]` | Show noise-filtered sessions, Delusional A/B impact, active rule enforcement, missed skill triggers and RSI pipeline health |
 | bootstrap | `honey rsi bootstrap --dry-run` first, then without `--dry-run` once the user agrees | It mines past sessions and memories into *proposed* learnings for one review |
 | guards | `honey rsi guards` | List learned guards (proposed, active, rejected) and how often each fired |
 | radar | `honey rsi radar --dry-run`, then `honey rsi radar` | Upstream toolkit changes that match your friction become proposals; the rest are only counted |
