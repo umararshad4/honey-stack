@@ -1,6 +1,6 @@
 ---
 name: architecture
-description: "Find deepening opportunities, design an interface two ways, or plan a behavior-preserving refactor."
+description: "Fit a feature into an existing system, find deepening opportunities, design an interface two ways, or plan a behavior-preserving refactor."
 disable-model-invocation: true
 license: MIT
 metadata:
@@ -16,6 +16,7 @@ Make code easier to change and test by deepening modules: more behavior behind a
 
 | Ask | Branch |
 |---|---|
+| Add behavior to an existing system; where does this feature belong? | 4. Fit a feature into an existing system |
 | "improve the architecture", "where's the friction", code hard to test or navigate | 1. Find deepening opportunities |
 | A chosen module or a new interface; "design it twice" | 2. Design the interface twice |
 | "plan this refactor", a restructure that must keep behavior | 3. Plan a behavior-preserving refactor |
@@ -37,7 +38,7 @@ Your first design is rarely the best; contrast is how you find a better one.
 1. **Frame.** Problem, callers, key operations, constraints, what must stay hidden, dependency category. Write the caller's usage first: two or three realistic call sites. The types serve the usage, never the reverse. Show the frame to the user and keep going.
 2. **Generate at least two, default three, radically different designs**, in parallel subagents. Each brief carries the file paths, the vocabulary, the `CONTEXT.md` terms, and one constraint: minimal (one to three entry points); maximally flexible; the common case trivial; ports and adapters across the seam. Each returns: the interface (types, invariants, ordering, error modes), a usage example, what it hides, its adapters, and its trade-offs. Without subagents, write them one after another, each from its own constraint.
 3. **Screen** every design against the red flags in `references/vocabulary.md`.
-4. **Compare in prose** on depth, locality, seam placement, and ease of correct use against ease of misuse. Implementation effort is not a criterion.
+4. **Compare in prose** on depth, locality, seam placement, and ease of correct use against ease of misuse. For existing callers, weigh compatibility and the cost of adopting and maintaining each design.
 5. **Recommend** one design or a hybrid, opinionated, with at least one rejected alternative and why it lost. One adapter means a hypothetical seam; add a port only when a second adapter (usually the test one) exists.
 
 Done when: one interface is chosen, its usage example is written, and each loser's reason is recorded.
@@ -52,3 +53,13 @@ Done when: one interface is chosen, its usage example is written, and each loser
 6. **While executing**, read each step's diff for accidental interface, UI or data-flow changes. If the same workaround appears twice, the target shape is wrong: stop and return to branch 2.
 
 Done when: every step has a check that proves behavior held, and deleting the old path is a step in the plan, not a follow-up.
+
+## 4. Fit a feature into an existing system
+
+1. Describe one observable before-and-after example and one existing behavior callers rely on.
+2. Trace the closest feature from its real entry point to its result. Name the files and functions that own the decision and the closest test. If coverage is missing, identify the check that would pin down today's behavior.
+3. Try the existing module or extension point first. If it fits, use it and stop exploring alternatives. If it falls short, name the requirement it cannot satisfy. Use branch 2 when there is a real interface choice, or branch 3 when a refactor must preserve behavior.
+4. Follow the contracts this change touches. Trace another supported caller or operating mode if its input, output, or failure behavior differs. For example, trace a saved setting through an old record, or a retry through its second attempt. For each material risk, state the design decision and how to check it through the real entry point.
+5. Hand off the change location, the reason it fits, and checks for the new and preserved behavior. A few sentences suffice for an obvious extension. Use the existing plan workflow when the work needs sequencing.
+
+Done when: an implementer can locate the owner, explain any new interface, and demonstrate both outcomes.
