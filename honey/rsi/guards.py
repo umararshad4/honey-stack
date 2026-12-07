@@ -14,12 +14,21 @@ from honey.rsi import store, text
 MIN_VIOLATIONS, FP_MAX, FP_SAMPLE = 2, 0.01, 200
 
 
+def _raw() -> dict:
+    data = store.read_json(paths.path("guards.json"), {}) or {}
+    return data if isinstance(data, dict) else {}
+
+
 def load() -> list:
-    return (store.read_json(paths.path("guards.json"), {}) or {}).get("guards", [])
+    return _raw().get("guards", [])
 
 
-def save(gs: list) -> None:
-    store.write_json(paths.path("guards.json"), {"guards": gs})
+def save(gs: list, checked: dict | None = None) -> None:
+    data = {"guards": gs}
+    prev_checked = _raw().get("checked") if checked is None else checked
+    if isinstance(prev_checked, dict) and prev_checked:
+        data["checked"] = prev_checked
+    store.write_json(paths.path("guards.json"), data)
 
 
 def check(command: str, last_prompt: str):
@@ -68,10 +77,16 @@ def propose_all() -> list:
     from honey.rsi import curate, review
     from honey.rsi import reflect
     out = []
-    existing = {g.get("bullet") for g in load()}
+    raw = _raw()
+    existing = {g.get("bullet") for g in raw.get("guards", [])}
+    checked = dict(raw.get("checked") or {}) if isinstance(raw.get("checked"), dict) else {}
+    checked_dirty = False
     for b in curate.load():
         if b.get("status") != "active" or b.get("violations", 0) < MIN_VIOLATIONS or b["id"] in existing:
             continue
+        prior = checked.get(b["id"])
+        if isinstance(prior, dict) and prior.get("when") == b.get("when") and prior.get("then") == b.get("then"):
+            continue  # already evaluated for this rule wording; avoid repeating weekly LLM calls
         sessions = set(b.get("sessions", []))
         pos = _commands(sessions)
         neg = _commands(exclude=sessions)[:FP_SAMPLE]
@@ -81,6 +96,8 @@ def propose_all() -> list:
         res, usd, eng = reflect.call_llm(SYSTEM, user, SCHEMA, 0.05)
         store.append_jsonl(paths.path("costs.jsonl"), {"ts": text.now(), "job": "guard", "engine": eng, "usd": usd, "ok": True})
         if not res.get("enforceable"):
+            checked[b["id"]] = {"reason": "not_enforceable", "when": b.get("when"), "then": b.get("then"), "ts": text.now()}
+            checked_dirty = True
             continue
         try:
             rx = re.compile(res["regex"])
@@ -89,12 +106,15 @@ def propose_all() -> list:
         hits = sum(bool(rx.search(c)) for c in pos)
         fp = sum(bool(rx.search(c)) for c in neg)
         if not hits or (neg and fp / len(neg) > FP_MAX):
+            checked[b["id"]] = {"reason": "replay_failed", "when": b.get("when"), "then": b.get("then"), "ts": text.now()}
+            checked_dirty = True
             continue  # must catch the real violation and stay quiet elsewhere
         g = {"id": text.short_id("g", b["id"]), "bullet": b["id"], "regex": res["regex"], "unless_prompt": res.get("unless_prompt", ""),
              "message": "honey guard: " + text.redact(res["message"], 200) + f" ({b['id']})", "action": res["action"], "status": "proposed",
              "verify": {"replay_hits": hits, "replay_n": len(pos), "fp": fp, "fp_n": len(neg)}, "fired": 0, "created": text.now()}
         gs = load() + [g]
-        save(gs)
+        save(gs, checked)
+        checked_dirty = False
         p = review.add(3, "guard", f"Enforce rule {b['id']} as a {g['action']} guard: {b['then'][:50]}",
                        f"Violated {b['violations']}× after activation. Guard matched {hits}/{len(pos)} replayed commands, {fp}/{len(neg)} elsewhere.",
                        f"Activate guard {g['id']}: /{g['regex']}/" + (f" unless the prompt matches /{g['unless_prompt']}/" if g["unless_prompt"] else ""),
@@ -102,6 +122,8 @@ def propose_all() -> list:
         p["guard"] = g["id"]
         store.write_json(paths.path("proposals", p["id"] + ".json"), p)
         out.append(p)
+    if checked_dirty:
+        save(load(), checked)
     return out
 
 

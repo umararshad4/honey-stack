@@ -117,8 +117,11 @@ When asked what Honey applied, identify the relevant bootstrap, skill or learned
 
 ## Terminal workflow
 
+With native hooks, explicit constraints, boundary status, rolling recovery/handoffs and compatible saved-report comparison run automatically. A clear continuation in a new session restores one unfinished task in the same host/workspace with new checks and no prior authority. Fresh or ambiguous requests never select another task. Read diagnostic context; use the controls below to correct scope, choose a named milestone or recover when hooks are unavailable. Do not ask the user to run routine commands.
+
 - `honey status --session ID`: inspect one session's versions, observed delivery, modes, task and missing checks. It never substitutes another session.
-- `honey delusional on|off|status --session ID`: control the saved overlay. An ambitious target stays aspirational until measured; the setting does not prove hook delivery.
+- `honey delusional on|off|auto|status --session ID`: control the saved overlay (`auto` activates 10x framing only on ambitious/architecture prompts and stays off on routine or tight-scope work). An ambitious target stays aspirational until measured; the setting does not prove hook delivery.
+- Append `--default` to a Delusional setting to reuse it in new sessions; session-local off takes precedence. Save this once when the user requests a persistent preference.
 - `honey task set --mode execute --check tests --constraint "Preserve the public API"`: record a check and a durable scope constraint. Use the user's actual constraint and workspace; saved text is not permission.
 - `honey task checkpoint --name NAME`: save task scope before a planned session switch. Use a new short lowercase name each time. `honey task checkpoints` lists this workspace's saved scopes.
 - `honey task resume --name NAME --session NEW_ID --cwd /actual/project`: restore scope into a fresh task in the same workspace. Rerun its checks; evidence and approvals do not transfer.

@@ -211,6 +211,9 @@ def main(args) -> int:
     for name in ("status", "review", "brief", "audit", "improve"):
         s = sub.add_parser(name)
         s.add_argument("--json", action="store_true")
+    s = sub.add_parser("analyze", help="Noise-filtered session, Delusional-mode, rule and RSI health analysis")
+    s.add_argument("--days", type=int, default=30)
+    s.add_argument("--json", action="store_true")
     for name in ("why", "forget"):
         s = sub.add_parser(name)
         s.add_argument("id")
@@ -303,6 +306,13 @@ def main(args) -> int:
     elif a.cmd == "coach":
         from honey.rsi import coach
         print(coach.report())
+    elif a.cmd == "analyze":
+        from honey.rsi import coach
+        data = coach.analyze(days=max(1, a.days))
+        if a.json:
+            _print(data, True)
+        else:
+            print(coach.format_analysis(data))
     elif a.cmd == "weekly":
         from honey.rsi import weekly
         print(json.dumps(weekly.run(), indent=1, default=str))

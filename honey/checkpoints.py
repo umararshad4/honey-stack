@@ -17,15 +17,17 @@ def _canonical(cwd):
 
 
 @contextlib.contextmanager
-def _directory(workspace_key, create):
+def _directory(workspace_key, create, *, bucket='checkpoints'):
     """Pin each POSIX directory before descending. Reject reparse points on Windows."""
+    if bucket not in ('checkpoints', 'workflows'):
+        raise ValueError('invalid workspace storage bucket')
     root = os.path.abspath(paths.home())
     if create:
         os.makedirs(os.path.dirname(root), exist_ok=True)
     with contextlib.ExitStack() as stack:
         fd = None
         path = ''
-        for component in (root, 'state', 'checkpoints', workspace_key):
+        for component in (root, 'state', bucket, workspace_key):
             path = os.path.join(path, component)
             entry = component if fd is not None else path
             if create:

@@ -7,7 +7,8 @@ from honey import __version__, health, local, modes, paths, scope
 from honey.rsi import review, store
 
 
-def report(agent, sid):
+def report(agent, sid, *, state=None):
+    supplied = state
     state = {}
     actions = []
     if not sid:
@@ -16,9 +17,12 @@ def report(agent, sid):
     else:
         try:
             file = local.session_file(agent, sid)
-            state = local.read_session(file)
+            state = local.read_session(file) if supplied is None else supplied
+            if not isinstance(state, dict):
+                raise ValueError('invalid session state')
             condition = 'loaded' if state else 'empty'
         except (OSError, ValueError):
+            state = {}
             condition = 'invalid'
             actions.append('Check the session ID and inspect its local state file.')
     observed = health.report(agent, sid, state=state)
@@ -64,8 +68,9 @@ def report(agent, sid):
         config = {}
         condition = 'invalid'
         actions.append('Inspect config.json before relying on the default response mode.')
-    saved = state.get('delusional', False)
-    if type(saved) is not bool or ('mode' in state and state['mode'] not in modes.MODES):
+    saved = state.get('delusional', config.get('delusional', False))
+    auto_saved = state.get('delusional_auto', config.get('delusional_auto', False))
+    if type(saved) is not bool or type(auto_saved) is not bool or ('mode' in state and state['mode'] not in modes.MODES):
         condition = 'invalid'
         actions.append('Inspect invalid saved mode settings for this session.')
     if condition == 'invalid':
@@ -73,14 +78,16 @@ def report(agent, sid):
     return {'version': __version__, 'agent': agent, 'session_id': sid, 'session_state': condition,
             'installed_versions': observed['installed_versions'], 'health': observed, 'task': view, 'missing_checks': missing,
             'mode': modes.selected(state, modes.configured_mode(config)), 'delusional': saved is True,
+            'delusional_auto': auto_saved is True and saved is not True,
             'pending_proposals': pending, 'next_actions': actions}
 
 
 def format_status(result):
     observed = result['health']
     versions = ', '.join(row['version'] or 'unknown' for row in result['installed_versions'])
+    delu_label = 'on' if result['delusional'] else ('auto' if result.get('delusional_auto') else 'off')
     lines = [f"Honey {result['version']} · {result['agent']} {result['session_id'] or '(no session ID)'}",
-             f"Session {result['session_state']} · {result['mode']} · Delusional {'on' if result['delusional'] else 'off'}",
+             f"Session {result['session_state']} · {result['mode']} · Delusional {delu_label}",
              f"Installed {versions or 'none found'} · enabled {observed['enabled']} · runtime {observed['runtime_version'] or 'unknown'}",
              f"Delivery {observed['delivery']} · coverage {observed['coverage']['status']} · paused {observed['paused']}"]
     task = result['task']
@@ -101,7 +108,8 @@ def format_status(result):
 def main(command, argv):
     parser = argparse.ArgumentParser(prog='honey ' + command)
     if command == 'delusional':
-        parser.add_argument('action', choices=('on', 'off', 'status'))
+        parser.add_argument('action', choices=('on', 'off', 'auto', 'status'))
+        parser.add_argument('--default', action='store_true', help='also save the preference for new sessions')
     local.session_args(parser)
     args = parser.parse_args(argv)
     sid = local.session_id(args)
@@ -111,19 +119,57 @@ def main(command, argv):
             print(json.dumps(result, indent=2) if args.json else format_status(result))
             return 0
         file = local.session_file(args.agent, sid)
+        config_file = paths.path('config.json')
+        def configuration():
+            try:
+                value = local.read_object(config_file, 1024 * 1024, no_links=True)
+            except FileNotFoundError:
+                value = {}
+            if type(value.get('delusional', False)) is not bool:
+                raise ValueError('invalid default Delusional mode')
+            if type(value.get('delusional_auto', False)) is not bool:
+                raise ValueError('invalid default Delusional auto setting')
+            return value
         if args.action == 'status':
             state = local.read_session(file)
+            config = configuration()
         else:
             with store.session_lock(file):
                 state = local.read_session(file)
+                if args.action in ('on', 'auto') and state.get('off'):
+                    raise ValueError('Honey is paused for this session')
+                if args.default:
+                    with store.session_lock(config_file):
+                        config = configuration()
+                        config['delusional'] = args.action == 'on'
+                        if args.action == 'auto':
+                            config['delusional_auto'] = True
+                        else:
+                            config.pop('delusional_auto', None)
+                        store.write_json(config_file, config)
+                else:
+                    config = configuration()
                 state['delusional'] = args.action == 'on'
+                if args.action == 'auto':
+                    state['delusional_auto'] = True
+                elif config.get('delusional_auto'):
+                    state['delusional_auto'] = False
+                else:
+                    state.pop('delusional_auto', None)
                 store.write_json(file, state)
-        saved = state.get('delusional', False)
-        if type(saved) is not bool:
+        saved = state.get('delusional', config.get('delusional', False))
+        auto_saved = state.get('delusional_auto', config.get('delusional_auto', False))
+        if type(saved) is not bool or type(auto_saved) is not bool:
             raise ValueError('invalid saved Delusional mode')
-        result = {'agent': args.agent, 'session_id': sid, 'delusional': saved}
+        label = 'on' if saved else ('auto' if auto_saved else 'off')
+        default_label = 'on' if config.get('delusional', False) else ('auto' if config.get('delusional_auto', False) else 'off')
+        result = {'agent': args.agent, 'session_id': sid, 'delusional': saved,
+                  'delusional_auto': auto_saved and not saved,
+                  'default_delusional': config.get('delusional', False),
+                  'default_delusional_auto': config.get('delusional_auto', False) and not config.get('delusional', False)}
         print(json.dumps(result) if args.json else
-              f"{args.agent} {sid} · saved Delusional mode {'on' if saved else 'off'}")
+              f"{args.agent} {sid} · Delusional mode {label}"
+              + (f" · new-session default {default_label}" if args.default else ''))
         return 0
     except (OSError, ValueError) as exc:
         print(f'{command}: {exc}', file=sys.stderr)

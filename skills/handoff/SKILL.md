@@ -22,7 +22,7 @@ Pick the branch from the argument:
 
 Read it from the repo, not from memory: `git rev-parse --abbrev-ref HEAD; git status --short; git diff --stat; git log --oneline -10`. Outside git, list the files you edited this session. Take checks from this session's transcript: only commands you ran and whose output you read.
 
-When a Honey task exists, run `honey task handoff` to recover its recorded scope, constraints and current missing checks. Before switching sessions, save that scope with `honey task checkpoint --name NAME`, using a new short lowercase name. Add the name and original workspace to the handoff doc. These commands supplement the live Git checks and the decisions below; they do not replace them. Outside Codex, pass the actual `--agent` and `--session`.
+When a Honey task exists, run `honey task handoff` to recover its scope, constraints and current missing checks. Native hooks maintain rolling recovery scope and a handoff automatically; inspect diagnostics before relying on that save. Use a named `honey task checkpoint --name NAME` when the user wants an immutable milestone or automatic saving is unavailable. Add the name, when used, and original workspace to the handoff doc. These supplement live Git checks and the decisions below. Outside Codex, pass the actual `--agent` and `--session`. Run the commands yourself rather than asking the user to operate the CLI.
 
 Done when: branch, changed files and check results are in hand.
 

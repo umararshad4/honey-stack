@@ -111,8 +111,10 @@ def user_prompt(ctx, prompt: str, sig: list) -> None:
     q = text.redact(text.strip_attachments(prompt), 300) if origin == "user" else None
     prev = ctx.state.get("tail") if sig and set(sig) & (_signals().NEGATIVE | {"error_paste"}) else None
     feedback = attribution(ctx, prompt, sig)
+    delu = bool(ctx.state.get("delusional") or ctx.state.get("delusional_once"))
     record(ctx, "prompt", origin=origin, len=len(prompt or ""), sig=sig, q=q, prev=prev,
-           kw=text.keywords(q or ""), xc=True if origin == "user" and text.injection_hit(prompt) else None, **feedback)
+           kw=text.keywords(q or ""), xc=True if origin == "user" and text.injection_hit(prompt) else None,
+           delusional=True if delu else None, **feedback)
     attribute(ctx, sig, prompt, feedback)
 
 

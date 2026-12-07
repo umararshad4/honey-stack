@@ -58,12 +58,75 @@ please pls ok okay now here there what which who how why where all any some more
 """.split())
 
 
-ATTACHMENT = re.compile(r"\[Attached (?:image|file)s?\b[^\]]*\]|^\s*Attached (?:image|file)s?:.*$", re.I | re.M)
+ATTACHMENT = re.compile(
+    r"\[Attached (?:image|file)s?\b[^\]]*\]"
+    r"|\[User attached one or more files without additional text\.[^\]]*\]"
+    r"|^\s*Attached (?:image|file)s?:.*$", re.I | re.M)
 
 
 def strip_attachments(s: str) -> str:
     """The prompt without host attachment notices (`[Attached image "image.png" is saved at: …]`)."""
     return ATTACHMENT.sub(" ", s or "").strip()
+
+
+_SYNONYMS = {
+    "prs": "pr", "mr": "pr", "mrs": "pr",
+    "tests": "test", "testing": "test", "tested": "test", "tester": "test",
+    "specs": "test", "checks": "check", "checked": "check", "checking": "check",
+    "verified": "verify", "verifying": "verify", "verification": "verify",
+    "staged": "stage", "staging": "stage", "stages": "stage",
+    "tickets": "ticket", "issues": "ticket", "jira": "ticket", "asana": "ticket", "linear": "ticket",
+    "changes": "change", "changed": "change", "changing": "change",
+    "implemented": "implement", "implementing": "implement", "implementation": "implement",
+    "deployed": "deploy", "deploying": "deploy", "deployment": "deploy",
+    "logged": "login", "signin": "login", "signed": "login", "account": "login",
+    "linked": "link", "links": "link", "urls": "link", "url": "link",
+    "docs": "doc", "documents": "doc", "document": "doc", "folders": "folder",
+    "branches": "branch", "commits": "commit", "committed": "commit", "committing": "commit",
+    "pushed": "push", "pushing": "push", "merged": "merge", "merging": "merge",
+    "screenshots": "screenshot", "uploads": "upload", "uploaded": "upload", "uploading": "upload",
+    "regenerated": "regenerate", "regenerating": "regenerate", "regeneration": "regenerate",
+    "reviews": "review", "reviewed": "review", "reviewing": "review",
+    "posts": "post", "posting": "post", "drafting": "draft", "drafted": "draft",
+    "files": "file", "pages": "page", "screens": "screen", "buttons": "button",
+    "fixes": "fix", "fixed": "fix", "fixing": "fix", "bugs": "bug", "errors": "error",
+}
+
+
+def stem(word: str) -> str:
+    """Lightweight deterministic normalization for rule/cluster matching; no external deps."""
+    w = (word or "").lower().strip(".-")
+    if not w:
+        return ""
+    if w in _SYNONYMS:
+        return _SYNONYMS[w]
+    if len(w) > 5 and w.endswith("ing"):
+        base = w[:-3]
+        return base[:-1] if len(base) > 3 and base[-1] == base[-2] else base
+    if len(w) > 4 and w.endswith("ies"):
+        return w[:-3] + "y"
+    if len(w) > 4 and w.endswith("ied"):
+        return w[:-3] + "y"
+    if len(w) > 4 and w.endswith("ed"):
+        base = w[:-2]
+        return base[:-1] if len(base) > 3 and base[-1] == base[-2] else base
+    if len(w) > 4 and w.endswith("es") and w[-3] in "sxzho":
+        return w[:-2]
+    if len(w) > 3 and w.endswith("s") and not w.endswith(("ss", "us", "is")):
+        return w[:-1]
+    return w
+
+
+def stem_tokens(s: str) -> set:
+    """Normalized word stems excluding stopwords."""
+    out = set()
+    for w in re.findall(r"[a-z][a-z0-9_+.-]{1,30}", (s or "").lower()):
+        w = w.strip(".-")
+        if w and w not in _STOP and len(w) > 1:
+            st = stem(w)
+            if st and st not in _STOP and len(st) > 1:
+                out.add(st)
+    return out
 
 
 def keywords(s: str, n: int = 8) -> list:

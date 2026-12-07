@@ -1,6 +1,6 @@
 ---
 name: ship
-description: "Use when asked to commit, push, open or prepare a PR, resolve conflicts, set up a worktree, or finish a branch; not for explanatory questions."
+description: "Use when asked to commit, push, create, open or prepare a PR, resolve conflicts, set up a worktree, or finish a branch; not for explanatory questions."
 license: MIT
 metadata:
   reviewed: "2026-10-18"

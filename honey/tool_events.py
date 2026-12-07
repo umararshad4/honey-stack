@@ -13,6 +13,9 @@ import shlex
 
 SHELL = {'bash', 'exec', 'shell', 'local_shell', 'exec_command'}
 READ = {'read', 'read_file', 'readfile'}
+READ_SEARCH = {'grep', 'glob', 'find_by_name', 'grep_search', 'list_dir', 'view_image',
+               'websearch', 'web_search', 'webfetch', 'web_fetch'}
+PLAN_META = {'todowrite', 'todo_write', 'update_plan', 'askuserquestion', 'request_user_input'}
 EDIT = {'write', 'write_file', 'edit', 'multiedit', 'notebookedit', 'apply_patch'}
 WRAPPERS = {'exec', 'parallel', 'multi_tool_use'}
 _PROCESS_HEADER = re.compile(
@@ -134,7 +137,12 @@ def normalize(payload):
         if _string(command):
             item.update(kind='shell', command=command, supported=True)
         return item
-    if lower in READ | EDIT:
+    if lower in READ_SEARCH:
+        path = _string((ti or {}).get('file_path')) or _string((ti or {}).get('path'))
+        item.update(kind='read', path=path, supported=ti is not None or _string(raw) is not None)
+    elif lower in PLAN_META:
+        item.update(kind='other', supported=ti is not None or _string(raw) is not None)
+    elif lower in READ | EDIT:
         path = _string((ti or {}).get('file_path')) or _string((ti or {}).get('path'))
         patch = (_string((ti or {}).get('patch')) or _string((ti or {}).get('input'))
                  or _string((ti or {}).get('command')) or (_string(raw) if ti is None else None))
@@ -151,8 +159,9 @@ def normalize(payload):
         item.update(kind='skill', skill=skill, supported=skill is not None)
     elif lower in WRAPPERS:
         item['kind'] = 'opaque'
-    if (not running and item['supported'] and item['kind'] in {'read', 'edit', 'skill'}
-            and payload.get('hook_event_name') == 'PostToolUse'
-            and any(k in payload for k in ('tool_response', 'tool_result', 'result'))):
+    if (not running and payload.get('hook_event_name') == 'PostToolUse'
+            and any(k in payload for k in ('tool_response', 'tool_result', 'result'))
+            and (item['supported'] and item['kind'] in {'read', 'edit', 'skill', 'other'}
+                 or lower.startswith('mcp__'))):
         item['completed'] = True
     return item

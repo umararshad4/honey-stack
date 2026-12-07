@@ -125,19 +125,50 @@ def advance(ctx, prompt):
     ctx.dirty = True
 
 
-def command_kind(command):
-    """Recognize direct check/mutation commands; prose and arbitrary interpreter code are unknown."""
-    if not isinstance(command, str) or any(c in command for c in ('\n', '\r', '$', '`')):
+_ENV_ASSIGN = re.compile(r'^[A-Za-z_][A-Za-z0-9_]*=[A-Za-z0-9_.:,-]*$')
+_SAFE_READ_EXES = frozenset((
+    'cat', 'head', 'tail', 'ls', 'stat', 'wc', 'du', 'df', 'pwd', 'readlink', 'pgrep', 'test', 'true', 'false',
+    'cut', 'uniq', 'tr', 'basename', 'dirname', 'which', 'file', 'jq', 'ps', 'uname', 'id', 'whoami', 'date',
+    'echo', 'printf',
+))
+_CHECK_EXES = frozenset(('pytest', 'py.test', 'unittest', 'tsc', 'eslint', 'vitest', 'jest', 'mypy', 'pyright', 'flake8', 'oxlint'))
+_FIND_UNSAFE = frozenset(('-delete', '-exec', '-execdir', '-ok', '-okdir', '-fprint', '-fprintf', '-fls'))
+_GH_READ_SUBS = {'pr': {'view', 'list', 'diff', 'checks', 'status'},
+                 'issue': {'view', 'list', 'status'},
+                 'run': {'view', 'list'},
+                 'repo': {'view'}}
+
+
+def _safe_rel_cd(words):
+    """True for `cd <relative-subdir>` that stays strictly inside the current workspace."""
+    if len(words) != 2 or words[0] != 'cd':
+        return False
+    target = words[1]
+    if not target or target.startswith(('/', '~', '-')) or re.match(r'^[A-Za-z]:', target):
+        return False
+    return '..' not in target.replace('\\', '/').split('/')
+
+
+def _strip_stderr_redirects(words):
+    """Remove harmless `2>&1` and `2>/dev/null` redirections without touching stdout redirects."""
+    out, i, n = [], 0, len(words)
+    while i < n:
+        if i + 2 < n and words[i] == '2' and words[i + 1] == '>&' and words[i + 2] == '1':
+            i += 3
+            continue
+        if i + 2 < n and words[i] == '2' and words[i + 1] == '>' and words[i + 2] == '/dev/null':
+            i += 3
+            continue
+        out.append(words[i])
+        i += 1
+    return out
+
+
+def _single_command_kind(words, _depth=0):
+    if not words or _depth > 2:
         return None
-    try:
-        lexer = shlex.shlex(command, posix=True, punctuation_chars=True)
-        lexer.whitespace_split = True
-        words = list(lexer)
-    except ValueError:
-        return None
-    # Composite commands need an explicit mapped check; their final exit code can mask a failure.
-    if not words or any(re.fullmatch(r'[;&|<>()]+', w) for w in words):
-        return None
+    while len(words) > 1 and _ENV_ASSIGN.match(words[0]):
+        words = words[1:]
     exe, args = re.sub(r'\.(?:exe|cmd|bat)$', '', re.split(r'[\\/]', words[0])[-1], flags=re.I), words[1:]
     if re.fullmatch(r'python(?:3(?:\.\d+)?)?', exe.lower()):
         exe = 'python3'
@@ -153,15 +184,32 @@ def command_kind(command):
                    or a.split('=', 1)[0] in ('-C', '--cwd', '--prefix', '--directory', '--rootdir', '--git-dir', '--work-tree')
                    for a in args)
     check = None if external else 'check'
-    if exe in ('pytest', 'py.test', 'unittest', 'tsc', 'eslint'):
+    if exe in ('uv', 'poetry', 'pipenv') and args[:1] == ['run'] and len(args) > 1:
+        return check if _single_command_kind(args[1:], _depth + 1) == 'check' else None
+    if exe in ('npx', 'pnpx', 'bunx'):
+        inner = [a for a in args if a not in ('--no', '--no-install')]
+        if inner and inner[0] in _CHECK_EXES:
+            return check
+        if inner[:2] in (['playwright', 'test'], ['biome', 'check'], ['biome', 'lint'], ['astro', 'check'], ['next', 'lint']) or inner[:1] == ['svelte-check']:
+            return check
+    if exe in _CHECK_EXES:
         return check
-    if exe in ('python', 'python3') and (args[:2] in (['-m', 'pytest'], ['-m', 'unittest'])
-                                       or args and re.match(r'^(?:\./)?tests/[^ ]+\.py$', args[0])):
+    if exe == 'biome' and args[:1] in (['check'], ['lint']):
         return check
-    if exe in ('npm', 'pnpm', 'yarn', 'bun') and args and (args[0] in ('test', 'lint', 'typecheck')
-             or len(args) > 1 and args[0] == 'run' and args[1] in ('test', 'lint', 'typecheck')):
+    if exe in ('python', 'python3') and (
+            args[:2] in (['-m', 'pytest'], ['-m', 'unittest'], ['-m', 'mypy'])
+            or args[:3] == ['-m', 'ruff', 'check']
+            or args[:2] in (['manage.py', 'test'], ['manage.py', 'check'])
+            or args and re.match(r'^(?:\./)?tests/[^ ]+\.py$', args[0])):
         return check
-    if exe in ('cargo', 'go') and args[:1] == ['test'] or exe == 'ruff' and args[:1] == ['check']:
+    if exe in ('npm', 'pnpm', 'yarn', 'bun') and args and (
+            args[0] in ('test', 'lint', 'typecheck', 'check', 'build')
+            or len(args) > 1 and args[0] == 'run' and args[1] in ('test', 'lint', 'typecheck', 'check', 'build')):
+        return check
+    if (exe == 'cargo' and args[:1] in (['test'], ['check'], ['clippy'])
+            or exe == 'go' and args[:1] in (['test'], ['vet'])
+            or exe == 'ruff' and args[:1] == ['check']
+            or exe in ('make', 'just') and args[:1] in (['test'], ['check'], ['lint'], ['typecheck'])):
         return check
     if exe == 'git':
         while args and args[0].startswith('-'):
@@ -173,16 +221,73 @@ def command_kind(command):
             return 'mutation'
         if args and args[0] in ('status', 'diff', 'log', 'show', 'ls-files', 'rev-parse') and not any(a.startswith('--output') for a in args):
             return 'read'
+        if args[:1] == ['branch'] and all(a in ('--list', '--show-current', '-a', '--all', '-r', '--remotes', '-v', '-vv') for a in args[1:]):
+            return 'read'
+    if exe == 'gh' and len(args) >= 2 and args[0] in _GH_READ_SUBS and args[1] in _GH_READ_SUBS[args[0]]:
+        return 'read'
     if exe in ('rm', 'mv', 'cp', 'mkdir', 'rmdir', 'touch', 'install'):
         return 'mutation'
-    if exe in ('sed', 'perl') and any(a == '-i' or a.startswith('-i') for a in args):
+    if exe in ('sed', 'perl') and any(a == '-i' or a.startswith('-i') or a == '--in-place' for a in args):
         return 'mutation'
-    if exe in ('cat', 'head', 'tail', 'ls', 'stat', 'wc', 'du', 'df', 'pwd', 'readlink', 'pgrep', 'test', 'true', 'false'):
+    if exe == 'sed' and not any(a in ('-f', '--file') or a.startswith(('-f', '--file=')) for a in args):
+        # Allow read-only sed slicing (e.g. `sed -n '1,60p' file`), reject write/exec scripts.
+        scripts = [args[i + 1] for i, a in enumerate(args) if a == '-e' and i + 1 < len(args)]
+        if not scripts:
+            positional = [a for a in args if not a.startswith('-')]
+            scripts = positional[:1]
+        if scripts and not any(re.search(r'(?:^|[;\s])(?:w|e)\b', s) for s in scripts):
+            return 'read'
+    if exe == 'find' and not any(a in _FIND_UNSAFE for a in args):
+        return 'read'
+    if exe == 'sort' and not any(a == '-o' or a.startswith(('-o', '--output')) for a in args):
+        return 'read'
+    if exe == 'command' and args[:1] == ['-v']:
+        return 'read'
+    if exe in _SAFE_READ_EXES:
         return 'read'
     if exe in ('rg', 'grep') and not any(a.startswith(('--pre', '--hostname-bin')) for a in args):
         return 'read'
     if exe == 'launchctl' and args[:1] in (['print'], ['list'], ['print-disabled']):
         return 'read'
+    return None
+
+
+def command_kind(command):
+    """Recognize direct check/mutation commands and safe read/&& check chains; arbitrary code stays unknown."""
+    if not isinstance(command, str) or any(c in command for c in ('\n', '\r', '$', '`')):
+        return None
+    try:
+        lexer = shlex.shlex(command, posix=True, punctuation_chars=True)
+        lexer.whitespace_split = True
+        words = _strip_stderr_redirects(list(lexer))
+    except ValueError:
+        return None
+    if not words:
+        return None
+    segments, ops, current = [], [], []
+    for w in words:
+        if re.fullmatch(r'[;&|<>()]+', w):
+            if w not in ('|', '&&', ';') or not current:
+                return None  # redirections, subshells, backgrounding and `||` stay unknown
+            segments.append(current)
+            ops.append(w)
+            current = []
+        else:
+            current.append(w)
+    if not current:
+        return None
+    segments.append(current)
+    if len(segments) == 1:
+        return _single_command_kind(segments[0])
+    kinds = ['cd' if _safe_rel_cd(seg) else _single_command_kind(seg) for seg in segments]
+    if any(k is None or k == 'mutation' for k in kinds):
+        return None
+    # Pure read-only pipelines/chains never mutate the workspace or invalidate verification proof.
+    if all(k in ('read', 'cd') for k in kinds) and 'read' in kinds:
+        return 'read'
+    # Strict `&&` chains fail closed if any step fails; pipes/semicolons can mask a check's exit code.
+    if all(op == '&&' for op in ops) and 'check' in kinds and all(k in ('check', 'read', 'cd') for k in kinds):
+        return 'check'
     return None
 
 

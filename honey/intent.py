@@ -23,6 +23,15 @@ ASKS_LINE = re.compile(r"(?im)^\W*asks?\s*:")
 QUESTION_ONLY = re.compile(
     r"\b(?:just|only) (?:asking|curious|wondering|checking)\b"
     r"|\bdon'?t (?:change|edit|touch|implement|modify) anything\b|\bno (?:code )?changes(?: please)?\b", re.I)
+TIGHT_SCOPE = re.compile(
+    r"\b(?:precisely|strictly|exact(?:ly)?)\s+(?:according\s+to|in\s+(?:the\s+)?scope(?:\s+of)?|within\s+(?:the\s+)?scope|what(?:'s| is)\s+in)\s+(?:the\s+|that\s+)?(?:ticket|pr|spec|issue|request|requirements?)\b"
+    r"|\bin\s+(?:the\s+)?scope\s+of\s+(?:the\s+|that\s+)?(?:ticket|pr|spec|issue)\b"
+    r"|\bstrictly\s+in\s+scope\b"
+    r"|\b(?:minimal|smallest)\s+(?:change|fix|diff)\s+only\b"
+    r"|\bno\s+(?:extra|unasked)\s+(?:changes|refactors?|scope)\b"
+    r"|\b(?:don'?t|do not)\s+(?:refactor|touch|change|modify)\s+(?:anything\s+else|unrelated|other\s+files?)\b", re.I)
+VERIFY_FOLLOWUP = re.compile(
+    r"\b(?:tested|verified|sure|working as intended|make sure|actually work|all stages|really (?:done|fixed))\b", re.I)
 STATUS = re.compile(
     r"\b(?:all|everything|every ?thing)\b[^.?!\n]{0,40}?\bi (?:asked|requested|wanted|said|mentioned)\b"
     r"|\bhave (?:these|those|the|all|my) (?:changes|things|fixes|items)\b[^.?!\n]{0,20}?\b(?:applied|done|implemented|made|in)\b",
@@ -57,6 +66,10 @@ def items(prompt: str) -> list:
 
 def question_only(prompt: str) -> bool:
     return bool(QUESTION_ONLY.search((prompt or "")[:2000]))
+
+
+def tight_scope(prompt: str) -> bool:
+    return bool(TIGHT_SCOPE.search((prompt or "")[:1200]))
 
 
 def status_check(prompt: str) -> bool:
@@ -114,6 +127,10 @@ def on_prompt(ctx, prompt: str, sig: list) -> list:
     if nudge:
         out.append(f"honey intent: your last reply did not report status for the {nudge} numbered asks before it. "
                    "If any are unfinished, say which in one line first.")
+    ev_gap = st.pop("evidence_gap", "")
+    if ev_gap and (set(sig) & {"still", "continue", "correction"} or VERIFY_FOLLOWUP.search((prompt or "")[:600])):
+        out.append(f"honey verify: the previous edit turn ended without observed passing evidence for {ev_gap}. "
+                   "Run the check now and report its actual output before claiming done.")
     st["ask_items"] = 0
     if status_check(prompt):
         log = ledger(st)
@@ -129,6 +146,9 @@ def on_prompt(ctx, prompt: str, sig: list) -> list:
     if question_only(prompt):
         observe.record(ctx, "intent", kind="question_only")
         out.append("honey intent: the user says they are only asking. Answer the question; change nothing unless they ask.")
+    elif tight_scope(prompt):
+        observe.record(ctx, "intent", kind="tight_scope")
+        out.append("honey intent: tight scope requested — match the exact ticket/ask with zero extra refactors, expansions or unasked changes.")
     if listed:
         observe.record(ctx, "intent", kind="items", n=len(listed))
         out.append(f"honey intent: this request lists {len(listed)} asks. Do or answer each one; end with "

@@ -10,6 +10,21 @@ Successful main CI automatically versions and publishes releases. Manual release
 
 ## [Unreleased]
 
+### Added
+
+- Automatic constraint capture, lifecycle status, rolling recovery saves, proactive `SessionStart` recovery hints and redacted handoffs through existing native hooks.
+- Fresh recovery of one unambiguous same-workspace continuation and automatic comparison of compatible saved reports.
+- Persistent `delusional` preference plus adaptive `delusional auto` mode, tight-scope detection/override, and compact follow-up reminders.
+- `honey rsi analyze [--days N] [--json]` for noise-filtered session analytics, Delusional A/B impact, active rule effectiveness, missed existing skill triggers, and RSI pipeline health.
+
+### Fixed
+
+- Filtered Codex next-message predictor prompts, T3 delegated-task notices, and empty attachment placeholders out of user sessions, interrupts, and RSI clusters.
+- Recognized safe read-only shell pipelines (`rg ... | head`, `git status && git diff`, `sed -n`, `gh pr view`) and monorepo/modern check commands (`cd <subpath> && pytest`, `manage.py test`, `uv run`, `npx vitest`, `npm run build`) so read commands stop wiping fresh verification evidence.
+- Fixed `claude plugin eval --eval-dir` rejecting leading-dot temporary eval directories (`honey-eval-*`) in RSI skill evaluation.
+- Upgraded active rule matching with stem normalization, `injected` counter tracking, and automatic just-in-time reinforcement for repeatedly violated rules.
+- Cached non-enforceable guard checks in `guards.json`, routed repeated asks matching installed skills to missed-trigger diagnostics instead of duplicate `skill_new` issues, and stopped filing advisory-receipt non-blocking complaints as blocked `toolkit_fix` proposals.
+
 ## [2.0.0] - 2026-12-06
 
 ### Added

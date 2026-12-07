@@ -67,7 +67,11 @@ Choose one response style. Send it as the **whole message**. Add `default` to sa
 
 The indicator shows the active choice: `🍯 HONEY · direct`. Use `honey status` to check it. These modes change response detail; task sizing, verification, and safety controls apply in every mode. Explicit requests for detail take priority. Saved legacy `terse` settings read as `direct`, and `normal` as `balance`; the old scope/process choices are retired. Saving a new default replaces the old `modes` config without changing other settings.
 
-From a terminal, `honey delusional on --session ID` saves the overlay under the selected session. Use `off` to clear it and `status` to read it. This also works before the first native hook event. Prompt shortcuts, including `honey delusional once: <task>`, use the prompt hook.
+From a terminal, `honey delusional on|auto|off|status --session ID` controls the overlay under the selected session (`auto` activates 1-turn Delusional framing only on open-ended architecture/optimization asks and stays quiet on routine or tight-scope prompts). Prompt shortcuts, including `honey delusional once: <task>`, use the prompt hook.
+
+Append `--default` to `honey delusional auto --session ID` or `on --session ID` to save the preference for new sessions. `off --default` clears the default; a session-local `off` takes precedence. Bootstrap reads the preference without creating session state or claiming delivery. Run `honey rsi analyze [--days 30] [--json]` for noise-filtered session, Delusional A/B, rule enforcement and RSI pipeline diagnostics.
+
+Automatic task continuity is on by default with native hooks: constraints, boundary status, rolling recovery saves/handoffs and compatible saved-report comparison. A clear continuation can restore one unfinished task in the same workspace with new proof obligations. See [automatic recovery and its limits](task-evidence.md#resume-unfinished-work). Paused/disabled Honey and `automation.enabled: false` disable these actions. Updating source alone does not prove that a running host has loaded the new runtime.
 
 Also: `remember: when X, Y` teaches a rule now. Scopes: `(project)` `(claude)` `(codex)` `(skill:<name>)`, e.g. `remember (project): …`. `rsi off` · `rsi on` pauses learning for this session.
 

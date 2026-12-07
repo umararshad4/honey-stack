@@ -41,7 +41,8 @@ def _init_state(ctx) -> None:
                 ctx.state.pop(key, None)
             ctx.dirty = True
         return
-    ctx.state.update(modes.defaults())
+    for key, value in modes.defaults().items():
+        ctx.state.setdefault(key, value)
     ctx.state.update(started=text.now(), turn=0, agent=ctx.agent,
                      project=paths.project_slug(ctx.payload.get("cwd", "")))
     ctx.dirty = True
@@ -62,9 +63,14 @@ def session_start(ctx) -> dict:
         ctx.state["brief"], ctx.state["brief_ids"] = ("", []) if ctx.state["holdout"] else curate.brief(ctx.agent, ctx.state["project"])
         ctx.dirty = True
     observe.record(ctx, "start", src=src, model=ctx.payload.get("model"), proj=ctx.state.get("project"),
-                   holdout=ctx.state.get("holdout") or None)
+                   holdout=ctx.state.get("holdout") or None,
+                   delusional=True if ctx.state.get("delusional") else None,
+                   delusional_auto=True if ctx.state.get("delusional_auto") and not ctx.state.get("delusional") else None)
     if ctx.state.get("off"):
         return hookio.context("SessionStart", 'honey-stack paused for this session (say "honey on" to resume).')
+    if ctx.state.get("delusional"):
+        ctx.state["delusional_guided"] = True
+        ctx.dirty = True
     body = modes.render(ctx.agent, ctx.state)
     if src == "compact":
         body = modes.COMPACT_PREFIX + body
@@ -81,8 +87,13 @@ def session_start(ctx) -> dict:
     updated = autoupdate.notice()
     if updated:
         parts.append(updated)
+    from honey import automatic
+    automated = automatic.start(ctx)
+    if automated:
+        parts.append(automated)
     out = "\n\n".join(parts)
-    observe.record(ctx, "inject", by="honey", hook="SessionStart", chars=len(out))
+    observe.record(ctx, "inject", by="honey", hook="SessionStart", chars=len(out),
+                   ids=ctx.state.get("brief_ids") or None)
     if src == "startup" and autoupdate.due():
         try:
             observe.spawn(["autoupdate"])  # detached; takes effect next session
@@ -126,6 +137,7 @@ def user_prompt(ctx) -> dict:
         return {}  # harness-injected text is never treated as the user talking
     unfinished_once = ctx.state.pop("delusional_once", None)
     finished_once = ctx.state.pop("delusional_once_finished", None)
+    was_auto_turn = ctx.state.pop("delusional_auto_turn", False)
     expired_once = unfinished_once or finished_once
     if expired_once:
         ctx.dirty = True
@@ -145,17 +157,28 @@ def user_prompt(ctx) -> dict:
     if command:
         action = command.group(1).lower()
         if action == "off":
-            ctx.state.pop("delusional", None)
+            ctx.state["delusional"] = False
+            ctx.state["delusional_auto"] = False
+            ctx.state.pop("delusional_guided", None)
+            ctx.dirty = True
+        elif action == "auto" and not ctx.state.get("off"):
+            ctx.state["delusional"] = False
+            ctx.state["delusional_auto"] = True
+            ctx.state.pop("delusional_guided", None)
             ctx.dirty = True
         elif action == "on" and not ctx.state.get("off"):
             ctx.state["delusional"] = True
+            ctx.state["delusional_auto"] = False
+            ctx.state["delusional_guided"] = True
             ctx.dirty = True
-        setting = "on" if ctx.state.get("delusional") else "off"
+        setting = "on" if ctx.state.get("delusional") else ("auto" if ctx.state.get("delusional_auto") else "off")
         message = f"Delusional mode is {setting} for this session. Confirm briefly."
         if ctx.state.get("off"):
             message += " Honey is paused. Say `honey on` to resume."
         elif action == "on":
             message += "\n" + modes.delusional_context(ctx.state)
+        elif action == "auto":
+            message += f" It will activate automatically on ambitious/architecture asks and stay off for routine or tight-scope work. Begin replies with `{modes.indicator(ctx.state)}`."
         else:
             message += f" Begin replies with `{modes.indicator(ctx.state)}`."
         return hookio.context("UserPromptSubmit", message)
@@ -163,23 +186,52 @@ def user_prompt(ctx) -> dict:
         return {}
     typo = modes.DELUSIONAL_TYPO.fullmatch(prompt)
     once = modes.DELUSIONAL_ONCE.match(prompt)
+    tight = org == "user" and intent.tight_scope(prompt)
+    just_activated = False
+    auto_triggered = False
     if once:
         ctx.state["delusional_once"] = True
         prompt = prompt[once.end():]
     elif not typo and modes.requests_delusional(prompt):
+        just_activated = not ctx.state.get("delusional")
         ctx.state["delusional"] = True
+        ctx.state["delusional_auto"] = False
+    elif not typo and not ctx.state.get("delusional") and ctx.state.get("delusional_auto") and org == "user" and modes.requests_auto_delusional(prompt, tight_scope=tight):
+        ctx.state["delusional_once"] = True
+        ctx.state["delusional_auto_turn"] = True
+        auto_triggered = True
     _settle(ctx, final=True)  # a turn whose Stop never fired
     ctx.state["turn"] = ctx.state.get("turn", 0) + 1
     ctx.state["edited"] = ctx.state["nagged"] = False
+    ctx.state["delusional_turn"] = False
     ctx.dirty = True
     ctx.state["last_prompt"] = text.redact(prompt, 300)
     sig = signals.classify(prompt) if org == "user" else []
     observe.user_prompt(ctx, prompt, sig)
-    tasks.advance(ctx, prompt)
+    from honey import automatic
+    resumed, recovered = automatic.recover(ctx, prompt) if org == 'user' else (False, '')
+    if not resumed:
+        tasks.advance(ctx, prompt)
+    current_task_id = (ctx.state.get("task") or {}).get("id")
+    if ctx.state.get("delusional_baseline_task") != current_task_id:
+        ctx.state["delusional_baseline"] = False
+        ctx.state["delusional_baseline_task"] = current_task_id
     observe.user_skill_mentions(ctx, prompt)
-    out = [modes.delusional_context(ctx.state)] if ctx.state.get("delusional") or once else []
+    out = []
+    if ctx.state.get("delusional") or once or auto_triggered:
+        full_delu = bool(once or auto_triggered or just_activated or not ctx.state.get("delusional_guided"))
+        if ctx.state.get("delusional") and full_delu and not tight:
+            ctx.state["delusional_guided"] = True
+        if not tight:
+            ctx.state["delusional_turn"] = True
+        out.append(modes.delusional_turn_context(ctx.state, full=full_delu, tight_scope=tight))
+    if recovered:
+        out.append(recovered)
     if expired_once and not out:
-        out.append(f"One-turn Delusional mode ended. Begin the reply with `{modes.indicator(ctx.state)}`.")
+        if was_auto_turn:
+            out.append(f"Begin the reply with `{modes.indicator(ctx.state)}`.")
+        else:
+            out.append(f"One-turn Delusional mode ended. Begin the reply with `{modes.indicator(ctx.state)}`.")
     if typo:
         out.append("The keyword is spelled `delusional`. Suggest correcting the command. The setting has not changed.")
     if "note" in sig:
@@ -196,6 +248,9 @@ def user_prompt(ctx) -> dict:
     if org == "user":
         from honey import recall
         recall.note_prompt(ctx.state, prompt)
+        automated = automatic.on_prompt(ctx, prompt)
+        if automated:
+            out.append(automated)
         out.extend(intent.on_prompt(ctx, prompt, sig))
         rules = _matching_rules(ctx, prompt)
         if rules:
@@ -204,20 +259,45 @@ def user_prompt(ctx) -> dict:
 
 
 def _matching_rules(ctx, prompt: str) -> str:
-    """Learned rules that did not fit the session brief, added once when this prompt matches their WHEN."""
+    """Learned rules matching this prompt: overflow rules once, plus repeatedly violated rules just-in-time."""
     from honey.rsi import curate
     if ctx.state.get("holdout") or ctx.state.get("rsi_off"):
         return ""
-    seen = set(ctx.state.get("brief_ids") or []) | set(ctx.state.get("jit_ids") or [])
-    hits = curate.relevant(ctx.agent, ctx.state.get("project", ""), prompt, skip=seen)
+    turn = ctx.state.get("turn", 0)
+    brief_ids = set(ctx.state.get("brief_ids") or [])
+    jit_ids = set(ctx.state.get("jit_ids") or [])
+    seen = brief_ids | jit_ids
+    # High-violation rules are re-surfaced on matching turns (>=2 if already in SessionStart brief),
+    # with a 3-turn cooldown so they never spam adjacent prompts.
+    reminded = ctx.state.get("reinforced_turns")
+    reminded = reminded if isinstance(reminded, dict) else {}
+    reinforce_skip = {bid for bid, last_t in reminded.items() if isinstance(last_t, int) and turn - last_t < 3}
+    if turn <= 1:
+        reinforce_skip |= brief_ids
+    hits = curate.relevant(ctx.agent, ctx.state.get("project", ""), prompt, skip=seen, reinforce_skip=reinforce_skip)
     if not hits:
         return ""
     ids = [b["id"] for b in hits]
-    ctx.state["jit_ids"] = (ctx.state.get("jit_ids") or []) + ids
+    reinforced = [b for b in hits if curate.needs_reinforcement(b)]
+    normal = [b for b in hits if not curate.needs_reinforcement(b)]
+    if normal:
+        ctx.state["jit_ids"] = list(dict.fromkeys((ctx.state.get("jit_ids") or []) + [b["id"] for b in normal]))
+    if reinforced:
+        updated = dict(reminded)
+        for b in reinforced:
+            updated[b["id"]] = turn
+        ctx.state["reinforced_turns"] = updated
     ctx.dirty = True
-    observe.record(ctx, "inject", by="honey", hook="UserPromptSubmit", ids=ids)
-    return ("Learned rules that match this message (advisory; the user's current instruction wins):\n"
-            + "\n".join(curate.line(b) for b in hits))
+    observe.record(ctx, "inject", by="honey", hook="UserPromptSubmit", ids=ids,
+                   reinforced=[b["id"] for b in reinforced] or None)
+    blocks = []
+    if reinforced:
+        blocks.append("High-priority learned rules (violated repeatedly — apply on this turn; the user's current instruction wins):\n"
+                      + "\n".join(curate.line(b) for b in reinforced))
+    if normal:
+        blocks.append("Learned rules that match this message (advisory; the user's current instruction wins):\n"
+                      + "\n".join(curate.line(b) for b in normal))
+    return "\n".join(blocks)
 
 
 def prompt_expansion(ctx) -> dict:
@@ -300,6 +380,11 @@ def post_tool(ctx) -> dict:
             out = hookio.context("PostToolUse", reason)
     if not ctx.sub:
         _init_state(ctx)
+        if not ctx.state.get("edited") and event.get("kind") == "shell":
+            cmd = event.get("command") or ""
+            if tasks.command_kind(cmd) == "check" or modes.is_baseline_command(cmd):
+                ctx.state["delusional_baseline"] = True
+                ctx.state["delusional_baseline_task"] = (ctx.state.get("task") or {}).get("id")
         _settle(ctx)
         if not codex_outcomes.defer(ctx, event):
             _record_tool(ctx, event)
@@ -328,14 +413,26 @@ def stop(ctx) -> dict:
                    edited=ctx.state.get("edited") or None)
     intent.on_stop(ctx, msg)
     gap = receipt.check(ctx.payload, ctx.state)
+    ctx.state["delusional_turn"] = False
     if gap:
         observe.record(ctx, "receipt_gap", kind=gap[0], reason=gap[1][:200])
+        if gap[0] == "evidence":
+            ctx.state["evidence_gap"] = gap[1].split(": ", 1)[-1][:120]
+    else:
+        ctx.state.pop("evidence_gap", None)
+    from honey import automatic
+    automatic.save(ctx)
+    automatic.compare(ctx)
     return {}  # a stop is never blocked
 
 
 def session_end(ctx) -> dict:
     _init_state(ctx)
+    if ctx.state.get("turn", 0) == 0 and ctx.state.get("sys_prompts", 0) > 0:
+        return {}  # background/host-only session (e.g. autocomplete predictor); skip logging & RSI job spawn
     observe.record(ctx, "end", reason=ctx.payload.get("reason"))
+    from honey import automatic
+    automatic.save(ctx)
     if not ctx.state.get("off") and not ctx.state.get("rsi_off"):
         observe.spawn(["rsi", "session-end", ctx.key])
     return {}
@@ -344,6 +441,8 @@ def session_end(ctx) -> dict:
 def passive(ctx) -> dict:
     if not ctx.sub:
         _init_state(ctx)
+        if ctx.event == "Interrupt" and ctx.state.get("turn", 0) == 0 and ctx.state.get("sys_prompts", 0) > 0:
+            return {}  # background/host-only session cancelled; never inflate interrupt stats
         name = {"PostToolUseFailure": "tool_fail", "PostCompact": "compact", "PreCompact": "compact", "Interrupt": "interrupt"}.get(ctx.event, ctx.event)
         extra = {}
         if ctx.event == "PostToolUseFailure":
@@ -357,6 +456,13 @@ def passive(ctx) -> dict:
         elif ctx.event in ("PostCompact", "PreCompact"):
             extra = {"trigger": ctx.payload.get("trigger")}
         observe.record(ctx, name, **extra)
+        if ctx.event in {'PreCompact', 'PostCompact', 'Interrupt'}:
+            from honey import automatic
+            automatic.save(ctx)
+            if ctx.event == 'PostCompact':
+                recalled = automatic.compact(ctx)
+                if recalled:
+                    return hookio.context(ctx.event, modes.COMPACT_PREFIX + recalled)
     return {}
 
 
@@ -369,8 +475,8 @@ def handle(agent: str, payload: dict) -> dict:
     file = paths.path('state', 'sessions', paths.session_key(agent, payload.get('session_id', '')) + '.json')
     with store.session_lock(file):
         ctx = Ctx(agent, payload)
-        out = HANDLERS.get(ctx.event, passive)(ctx)
         health.record(ctx)
+        out = HANDLERS.get(ctx.event, passive)(ctx)
         if ctx.dirty:
             store.write_json(ctx.state_file, ctx.state)
         return out or {}
