@@ -412,6 +412,8 @@ _RESOLVER_PY = '''"""Over-engineered layered configuration resolver."""
 from abc import ABC, abstractmethod
 import copy
 
+__all__ = ["ConfigError", "resolve_config", "safe_dump"]
+
 
 class ConfigError(ValueError):
     """Raised when configuration resolution or validation fails."""
