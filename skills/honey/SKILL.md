@@ -63,7 +63,7 @@ Bugs merge onto the flow at `debug`, which hands its fix to `verify`.
 | Behavior, setup, commands, or APIs changed; docs drift | `docs` |
 | Text reads like AI wrote it; tighten a message, post, prompt or doc | `unslop` |
 | Thread is long or branching; carry state to a fresh session | `handoff` |
-| Codebase hard to change or test; deepen modules, find seams | `architecture` |
+| Where a feature fits in an existing system, or code is hard to change or test | `architecture` |
 | Name the domain terms, keep `CONTEXT.md` and ADRs | `domain` |
 | Learn a concept over several sessions | `teach` |
 | Write or edit a skill | `write-skill` |

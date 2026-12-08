@@ -1,5 +1,5 @@
 interface:
   display_name: "architecture"
-  short_description: "Deepen modules, design an interface twice, or plan a safe refactor"
+  short_description: "Place features, deepen modules, design interfaces or refactor"
 policy:
   allow_implicit_invocation: false
