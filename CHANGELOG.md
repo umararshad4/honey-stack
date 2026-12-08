@@ -10,6 +10,11 @@ Successful main CI automatically versions and publishes releases. Manual release
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-08
+
+### Changed
+- feat(architecture): guide feature design in existing systems (#115)
+
 ## [2.1.1] - 2026-12-07
 
 ### Changed
@@ -398,7 +403,8 @@ Six production-engineering skills, each with current (2026) reference files, dec
   - `/rsi coach`, `/rsi bootstrap`, the upstream radar, a golden suite and holdout sessions
 - `honey install | uninstall | doctor | sync`: dry-run first, recorded in a manifest, fully reversible.
 
-[Unreleased]: https://github.com/umararshad4/honey-stack/compare/v2.1.1...HEAD
+[Unreleased]: https://github.com/umararshad4/honey-stack/compare/v2.2.0...HEAD
+[2.2.0]: https://github.com/umararshad4/honey-stack/compare/v2.1.1...v2.2.0
 [2.1.1]: https://github.com/umararshad4/honey-stack/compare/v2.1.0...v2.1.1
 [2.1.0]: https://github.com/umararshad4/honey-stack/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/umararshad4/honey-stack/compare/v1.9.0...v2.0.0
