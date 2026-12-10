@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-ENTRY_POINTS = ("project-verify", "triage", "research", "statechart", "gain", "stretch")
+ENTRY_POINTS = ("project-verify", "triage", "research", "statechart", "gain", "stretch", "super-animation")
 
 
 class WorkflowSkills(unittest.TestCase):

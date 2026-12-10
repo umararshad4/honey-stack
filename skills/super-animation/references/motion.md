@@ -1,0 +1,69 @@
+# Reel choreography
+
+Visual reference: [Code & Chill’s original reel](https://www.facebook.com/reel/2145169269531591/). Its roughly 5.5 seconds are a recording of several interactions. Every transition in the product should respond to the real route, tab or data change.
+
+## Signature selection indicator
+
+The on-screen TypeScript shows three simultaneous edge tweens. These timings are transcribed from the reel. GSAP’s power3 curves are quartic. Keep these values as the starting point for fidelity.
+
+| Part of the highlight | Duration | GSAP ease |
+| --- | ---: | --- |
+| Forward-facing edge | 360 ms | power3.out |
+| Trailing edge | 550 ms | power3.inOut |
+| Both perpendicular edges | 450 ms | power3.inOut |
+
+Place one decorative layer behind real links or tabs in a persistent positioned group. Clip it to a rounded rectangle. On a downward move the bottom edge leads and the top catches up. Reverse the roles going up. In a horizontal group, use left and right in physical screen coordinates so RTL and variable-width tabs follow the measured destination. On interruption, start from the rectangle currently on screen. Snap the first selection, layout changes and reduced-motion updates into position. Keep focus, routing and tab activation synchronous.
+
+### Native asset integration
+
+Use one controller per independently selected group. The host is the positioned inner content wrapper, with measured rectangular bounds. Keep scrolling on an outer viewport. Set the empty overlay to absolute inset zero, pointer-events none, aria-hidden true and initially hidden. Give it the selected fill and put labels and focus rings above it. Maintain the normal active CSS until enhancement mounts, and restore it on teardown. When the pill crosses other labels, preserve legibility throughout the pass. For a high-contrast black/white rail, a clipped contrasting text layer or an isolated difference-blend treatment for monochrome labels can achieve this. Keep a single accessible name per real control.
+
+```js
+import { createElasticIndicator } from "./elastic-indicator.mjs";
+
+const indicator = createElasticIndicator(navContent, overlay, { radius: 18, liquid: true, wrap: true });
+indicator.select(currentElement);        // first selection snaps
+// On committed route/tab change, call indicator.select(nextElement).
+// After layout, font load, list reordering or resizing, call indicator.refresh().
+// If the route has no matching item, call indicator.select(null).
+// On unmount, call indicator.destroy().
+```
+
+The controller handles mid-flight reversals and a live reduced-motion preference change. The host app owns resize/layout subscriptions (a ResizeObserver on the content and item sizes is usually sufficient, plus the app’s reorder/collapse lifecycle). After hiding and reopening a group, refresh it once it is measurable. A rail with virtualization should only select mounted items. Preserve the native selected background where the enhancement cannot run.
+
+## Liquid Glass treatment
+
+Use [liquid-glass.css](../assets/liquid-glass.css) after the host component styles for the filled glass treatment. For the macOS-inspired glass palette, load [appearance.css](../assets/appearance.css) next and set `data-appearance="glass"` on the document root. For a Mac-style graphite appearance, use a smoked translucent sidebar, a silver selection capsule and a frosted white toolbar. Use neutral graphite for actions and progress. Give floating panels a white rim and a soft shadow. Give sidebar icons sage strokes in Light, mint in Dark and silver in Liquid Glass. Use a brighter stroke for the active, hovered or keyboard-focused row, with difference blending against the traveling capsule. Use the mode’s control ink for toolbar icons on solid backgrounds. Keep brand accents local to the mark. Keep dense content opaque and preserve semantic colors for warnings and status. The 360/550/450 ms edge timings above apply to tabs and menus. The glass silhouette and overlay timings are extensions designed for this skill.
+
+- Wrap the sidebar list in a rounded `sa-glass-track sa-sidebar-wrap` inside `sa-glass-rail`. Use a positioned decorative layer and `{liquid:true, wrap:true, radius:18}` for the sidebar indicator. Let the forward edge pull away on a 360 ms quartic ease-out and let the trailing edge catch up on a 550 ms quartic ease-in-out. The capsule center follows the average of those two positions. During a rail-width change, refresh the cross-axis bounds without canceling a vertical navigation in flight. Scale the difference between the two edge curves by the travel distance, capped at 1.85 row heights. When navigation resets the content scroll, do so before mounting the next view to avoid forcing layout of a new table in the click handler. A single gradient-filled outline moves as a whole. The sides draw inward during vertical travel and the top and bottom draw inward during horizontal travel. Reversals inherit both the current bounds and deformation. The light tab variant uses `sa-light-track`. The flat inset painter remains available with `liquid:false`.
+- Add `sa-glass-surface` to native popovers, calendar pickers, dialogs and drawers. Combine with `sa-modal` or `sa-drawer` on the respective dialog. Use `anchorPopover(trigger,panel)` for positioning and `showGlassDialog(dialog,invoker)` from [anchored-popover.mjs](../assets/anchored-popover.mjs) for trigger-relative modal expansion. Focus and activation follow native state immediately. CSS discrete transitions keep the closed surface visible during its exit where supported. Call `bindGlassExits(root)` once on mount and run its returned cleanup on teardown. Engines without discrete top-layer transitions release the controls immediately and animate a decorative, inert glass outline for 150 ms.
+- Use the **TransPeak dropdown opening** for selects, action menus, popovers and modals. The opening models the Glisse 1.0.2 Combobox spring. Its critically damped spring has stiffness 1296, damping 72 and initial velocity 8. At time t in seconds its progress is `p = 1 − (1 + 28t) exp(−36t)`. Scale the surface and content together from 0.5 to 1. Surface opacity reaches full at p=0.5. Text fades in between p=0.2 and 0.8 and sharpens from 4 px blur. The standalone asset samples the curve every 8 ms and finishes at 400 ms.
+- Mount [transpeak-opening.mjs](../assets/transpeak-opening.mjs) with `bindTransPeakOpenings(document)` before the first open. Use `bindTransPeakSelects(document, anchorPopover)` to apply it to native single-select fields. Keep the returned teardown functions. In a project already using Glisse, prefer its existing Combobox. The list grows from the center of the field-facing edge, 6 px away, flipping upward when space requires it. Apply the same spring to centered dialogs using the invoking control as their origin. Drawers keep the side-entry motion. Reduced motion skips the opening. Keep long tables and the surrounding page sharp.
+- For action menus, place the indicator in a positioned `sa-menu-track`, drive it on `focusin` and pointer hover, and release its controller on unmount. Keep the existing menu keyboard contract. The select enhancement uses a positioned listbox and retains the native field for value, labels, validation and form submission. A native picker remains the fallback when the enhancement is unavailable.
+- Exercise a mid-flight reversal, resize, month picker, menu → modal handoff, Escape and outside dismissal. Under reduced motion, settle selections and overlays immediately. Under reduced transparency use opaque material, and in forced colors expose an outline for the active control.
+
+## Hide and show the sidebar
+
+Place a native button in the persistent toolbar, outside the sidebar. Give it `sa-rail-toggle`, `aria-controls` pointing at the rail slot, and an initial `aria-expanded`. Wrap the entire sidebar, including its brand and footer, in `.sa-rail-slot > .sa-rail-clip`. Load [sidebar-disclosure.css](../assets/sidebar-disclosure.css) and call `bindSidebarDisclosure(button, slot)` from [sidebar-disclosure.mjs](../assets/sidebar-disclosure.mjs). Run the returned cleanup on unmount.
+
+Set the desktop shell columns to `auto minmax(0, 1fr)` and set `--sa-rail-width` per breakpoint. Collapse to a 70 px icon rail on desktop and a compact icon strip on phones. Keep the same focusable navigation controls and their accessible names in both layouts. Collapse labels with the `data-compact` state. Give each navigation control an `aria-label` and omit duplicate native titles. The shared tooltip appears outside the clipped sidebar on pointer hover or keyboard focus, stays within the viewport and dismisses with Escape. Keep the current route and form values mounted. Reduced motion switches layout immediately.
+
+For an animated brand mark, keep the emblem decorative and expose one text wordmark. The Honey Stack demo uses an amber honey jar with a wooden dipper. The dipper lifts and the honey drip stretches on first paint, sidebar opening and hover. A light sweep follows the opening. Animate transforms and opacity, reverse from the current position on interruption, and show the settled mark immediately for reduced motion. Use the host product’s own identity when applying this pattern elsewhere.
+
+## Appearance switch
+
+Offer three explicit modes when the user wants switchable material. **Light** uses the solid light portal palette. **Dark** maps surfaces, ink, borders, controls, chart marks and top-layer overlays to dark tokens. **Liquid Glass** is the default for the standalone demo and uses the translucent rail and surfaces above. The TransPeak opening curve and reduced-motion behavior apply in all three.
+
+Load [appearance.css](../assets/appearance.css) after the glass styles. Use [appearance.mjs](../assets/appearance.mjs) to restore the saved mode before first paint, then bind a labeled native radio group with values `light`, `dark`, and `glass` using the same app-specific storage key. Map the host components to the selected tokens. Canvas charts can listen for `sa-appearance-change` to repaint their current frame. Keep the current route, filters and form state while switching. The demo includes the full integration.
+
+## Content sequence
+
+| What the footage shows | How to apply it in an existing app |
+| --- | --- |
+| Overview → Orders. The section heading appears and the order board fills progressively across columns. | Update route and heading immediately. Reveal existing groups in reading order with opacity and a small vertical offset. Reserve final geometry and preserve card identity during background refresh. |
+| Orders → Sales. A total counts up while chart stems grow and their dots travel with them. | Synchronize the number and marks to one data update. Use actual values, formatter, sign, currency and locale. Draw marks from the real chart baseline. Give assistive technology the final formatted value once. |
+| Takings → Channels. A segmented horizontal bar fills, channel values settle, and the trend line appears. | Keep the tab strip stable. Animate proportional widths from the same dataset, clip or reveal the existing line, and retain tooltips and keyboard hit targets. Interpolate matching series on subsequent changes. Show a genuine loading state until real data arrives. |
+
+Only the indicator has source-confirmed timings. For the surrounding choreography, start with the MosAIQ tokens: 140 ms for micro feedback, 200 ms for content changes, 220 ms for quick transitions and 560 ms for a larger reveal. The existing stagger is 40 ms on desktop and 30 ms on mobile. Limit staggering to visible groups and cap the overall delay on a long list.
+
+For additional polish, animate a selected row into its new position after a sort, or carry a panel between its compact and expanded states, where the existing workflow has that relationship. Keep editable text, dense tables, polling updates and keyboard repeat steady. With reduced motion, draw final numbers and charts immediately, show the selected item immediately, and preserve all semantic and focus feedback. Avoid per-frame layout measurement and React state updates. Discard work on unmount and retarget from the visible state during rapid input.
