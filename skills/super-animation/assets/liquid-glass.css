@@ -1,0 +1,131 @@
+/* The navigation ink and glass are a pair. Place monochrome labels above the fill. */
+.sa-glass-rail {
+  background: radial-gradient(ellipse at 5% 0%,#18352f 0,transparent 38%),
+              radial-gradient(ellipse at 100% 95%,#132631 0,transparent 55%),#070f13;
+  color:#f3faf7;
+}
+.sa-glass-track {
+  position:relative;isolation:isolate;
+  padding:6px;border:1px solid #ffffff21;border-radius:23px;
+  background:linear-gradient(135deg,#ffffff0d,#b4ead408 55%,#83c2c015),#13201f;
+  box-shadow:inset 0 1px 0 #ffffff14,0 9px 24px #0002;
+}
+.sa-liquid-indicator {background:transparent!important;pointer-events:none;position:absolute;inset:0}
+.sa-glass-track > button {
+  position:relative;border-radius:16px;
+  color:white;mix-blend-mode:difference;
+}
+.sa-glass-track > button:focus-visible {outline:2px solid #98c4ff;outline-offset:-2px}
+.sa-light-track {background:linear-gradient(145deg,#e7eeeb,#d5e1de);border:1px solid #bfcec9;box-shadow:inset 0 1px 3px #10372a0c}
+.sa-light-track .sa-glint,.sa-menu-track .sa-glint {stop-color:white}
+.sa-light-track .sa-milk {stop-color:#fcfffe}
+.sa-light-track .sa-body {stop-color:#eaf2ef}
+.sa-light-track .sa-lip {stop-color:white}
+.sa-menu-track {position:relative;isolation:isolate;display:grid;gap:2px}
+.sa-menu-track button {position:relative;z-index:1;border-radius:10px}
+.sa-menu-track button:hover,.sa-menu-track button:focus {background:transparent}
+
+/* Opaque base fills also serve as the no-blur fallback. */
+.sa-glass-surface {
+  --sa-rest-fill:#f6fbf9;
+  color:#102b31;background:var(--sa-rest-fill);
+  border:1px solid #99b6ad;border-radius:18px;
+  box-shadow:inset 0 1px 0 #fff, inset 0 -1px 0 #b9d4c96b,
+             0 2px 6px #0b29221a,0 18px 50px #0b29222e;
+}
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
+  .sa-glass-surface {
+    background:linear-gradient(135deg,#fffffff7,#f4faf7de 45%,#dcf0e8dc);
+    -webkit-backdrop-filter:blur(16px) saturate(1.18);
+    backdrop-filter:blur(16px) saturate(1.18);
+  }
+}
+.sa-glass-surface::backdrop {background:rgb(5 23 24 / 25%)}
+.sa-glass-surface:is(dialog,[popover]) {
+  --sa-fold:translateY(6px) scale(.96);
+  transform-origin:var(--sa-origin-x,50%) var(--sa-origin-y,50%);
+}
+dialog.sa-glass-surface.sa-modal {--sa-fold:translate(var(--sa-shift-x,0px),var(--sa-shift-y,10px)) scale(.94)}
+dialog.sa-glass-surface.sa-drawer {
+  --sa-fold:translateX(32px) scale(.985);
+  border-radius:20px 0 0 20px;transform-origin:100% 50%;
+}
+@media(prefers-reduced-motion:no-preference) {
+  .sa-glass-surface:is(dialog,[popover]) {
+    animation:none;
+    opacity:0;transform:var(--sa-fold);pointer-events:none;
+    transition:opacity 145ms ease-in,transform 170ms cubic-bezier(.4,0,.85,.6),
+      overlay 170ms allow-discrete, display 170ms allow-discrete;
+  }
+  .sa-glass-surface:is(dialog[open],[popover]:popover-open) {
+    animation:none;opacity:1;transform:none;pointer-events:auto;
+    transition-duration:190ms,310ms,310ms,310ms;
+    transition-timing-function:ease-out,cubic-bezier(.19,1.16,.33,1),linear,linear;
+  }
+  dialog.sa-glass-surface::backdrop {
+    opacity:0;transition:opacity 160ms,overlay 160ms allow-discrete,display 160ms allow-discrete;
+  }
+  dialog.sa-glass-surface[open]::backdrop {opacity:1}
+  @starting-style {
+    .sa-glass-surface:is(dialog[open],[popover]:popover-open) {opacity:0;transform:var(--sa-fold)}
+    dialog.sa-glass-surface[open]::backdrop {opacity:0}
+  }
+}
+@supports (appearance:base-select) and selector(::picker(select)) {
+  .sa-glass-fields select,.sa-glass-fields select::picker(select) {appearance:base-select}
+  .sa-glass-fields select::picker(select) {
+    padding:5px;margin-block:4px;border:1px solid #acc5ba;border-radius:13px;
+    color:#102b31;background:linear-gradient(135deg,#fffffff5,#eef8f2f0);
+    backdrop-filter:blur(14px);box-shadow:0 12px 32px #0c332429;
+  }
+  .sa-glass-fields select option {border-radius:8px;padding:7px 10px}
+  .sa-glass-fields select option:is(:checked,:hover,:focus) {background:#d2ebdf;color:#103e31}
+  @media(prefers-reduced-motion:no-preference) {
+    .sa-glass-fields select::picker(select) {
+      opacity:0;transform:scale(.97);transform-origin:50% 0%;
+      transition:opacity 145ms,transform 220ms cubic-bezier(.22,1,.36,1),display 220ms allow-discrete,overlay 220ms allow-discrete;
+    }
+    .sa-glass-fields select:open::picker(select) {opacity:1;transform:none}
+    @starting-style {.sa-glass-fields select:open::picker(select) {opacity:0;transform:scale(.97)}}
+  }
+}
+@media(prefers-reduced-transparency:reduce) {
+  .sa-glass-surface {background:#f6fbf9;backdrop-filter:none;-webkit-backdrop-filter:none}
+  .sa-glass-fields select::picker(select) {background:#f6fbf9;backdrop-filter:none;-webkit-backdrop-filter:none}
+}
+@media(forced-colors:active) {
+  .sa-liquid-indicator {display:none}
+  .sa-glass-track > button {mix-blend-mode:normal;color:ButtonText}
+  .sa-glass-track [aria-current=page],.sa-light-track [aria-selected=true],.sa-menu-track :focus {outline:2px solid Highlight;outline-offset:-3px}
+  .sa-glass-surface {border:1px solid CanvasText;background:Canvas}
+}
+
+/* JS supplies the TransPeak spring only on opening. Drawer and exit transitions
+   keep their own behavior. Native popovers/dialogs remain the top-layer owners. */
+.sa-transpeak-motion .sa-glass-surface[popover] {transform-origin:50% var(--sa-origin-y,0%)}
+.sa-transpeak-motion .sa-glass-surface:not(.sa-drawer):is(dialog[open],[popover]:popover-open) {
+  transition-duration:0s;transform:none;opacity:1;
+}
+@starting-style {
+  .sa-transpeak-motion .sa-glass-surface:not(.sa-drawer):is(dialog[open],[popover]:popover-open) {
+    transform:none;opacity:1;
+  }
+}
+.sa-option-popup[popover] {
+  padding:5px;min-width:0;max-height:min(264px,calc(100% - 16px));
+  font-family:inherit;font-size:13px;scroll-padding:5px;overscroll-behavior:contain;
+}
+.sa-option-popup [role=option] {
+  padding:8px 10px;border-radius:9px;cursor:pointer;line-height:1.3;
+  overflow-wrap:anywhere;
+}
+.sa-option-popup [aria-selected=true] {font-weight:650}
+.sa-option-popup [data-active]{color:#103e31;background:#d2ebdf}
+.sa-option-popup [aria-disabled=true]{opacity:.45;cursor:default}
+@media(forced-colors:active){.sa-option-popup [data-active]{outline:2px solid Highlight;outline-offset:-2px}}
+
+@supports selector(select::picker-icon) {
+  .sa-transpeak-motion select::picker-icon {transition:transform 200ms cubic-bezier(.2,.8,.2,1)}
+  .sa-transpeak-motion select[aria-expanded=true]::picker-icon {transform:rotate(180deg)}
+  @media(prefers-reduced-motion:reduce){.sa-transpeak-motion select::picker-icon{transition:none}}
+}
