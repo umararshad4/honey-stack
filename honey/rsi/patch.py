@@ -16,6 +16,7 @@ import os
 import re
 import shutil
 import subprocess
+import tempfile
 import time
 from functools import cached_property
 
@@ -184,10 +185,12 @@ def write_case(root: str, skill: str, case: dict) -> str:
                                capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=30)
         if check.returncode:
             raise ValueError("invalid evaluator regex: " + pattern[:120])
-    name = f"rsi-{skill}-{time.time_ns()}"
-    d = os.path.join(root, "evals", name, "graders")
-    os.makedirs(d, exist_ok=True)
-    with open(os.path.join(root, "evals", name, "prompt.md"), "w", encoding="utf-8") as f:
+    base = os.path.join(root, "evals")
+    os.makedirs(base, exist_ok=True)
+    case_dir = tempfile.mkdtemp(prefix=f"rsi-{skill}-", dir=base)
+    d = os.path.join(case_dir, "graders")
+    os.mkdir(d)
+    with open(os.path.join(case_dir, "prompt.md"), "w", encoding="utf-8") as f:
         f.write(f"---\nmax_turns: 4\ntags: [rsi, {skill}]\nallowed_tools: [Read, Glob, Grep, Skill]\n---\n\n{case['prompt'].strip()}\n")
     rx = '"skill"\\s*:\\s*"(?:[\\w-]+:)?' + re.escape(skill) + '"'
     fire = f"---\ntype: tool_used\ntool: Skill\ninput_match: '{rx}'\n" + ("" if case["should_fire"] else "min: 0\nmax: 0\n") + "arm: both\n---\n"
@@ -196,7 +199,7 @@ def write_case(root: str, skill: str, case: dict) -> str:
     if pattern:
         with open(os.path.join(d, "reply.md"), "w", encoding="utf-8") as f:
             f.write(f"---\ntype: regex\npattern: {json.dumps(pattern)}\nflags: i\n---\n")
-    return name
+    return os.path.basename(case_dir)
 
 
 def run_eval(root: str, glob_: str, out: str, eval_dir: str = "evals") -> dict:

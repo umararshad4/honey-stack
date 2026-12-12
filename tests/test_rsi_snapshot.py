@@ -49,6 +49,7 @@ class RuntimeSnapshot(unittest.TestCase):
                                      [{'prompt': 'Debug the failure', 'should_fire': True, 'reply_regex': ''},
                                       {'prompt': 'Summarize the failure report only', 'should_fire': False, 'reply_regex': ''}],
                                      ['Please reproduce this failure.'])
+        self.assertIn('proposed', result)
         return store.read_json(paths.path('proposals', result['proposed'] + '.json'))
 
     def test_maintained_cases_are_selected_with_candidate(self):
@@ -60,7 +61,10 @@ class RuntimeSnapshot(unittest.TestCase):
             self.assertIn('behavior-failed-verification', selected)
             calls.append(selected)
             return selected
-        p = self.draft(evaluate)
+        # Coarse clocks can give the positive and near-miss cases the same timestamp.
+        with mock('time.time_ns', return_value=123456789):
+            p = self.draft(evaluate)
+        self.assertEqual(len(set(p['eval']['generated_cases'])), 2)
         self.assertEqual(len(calls), 2)
         self.assertEqual(p['eval']['behavioral']['runner'], 'claude-plugin-eval')
 
