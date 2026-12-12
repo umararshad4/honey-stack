@@ -501,7 +501,7 @@ class AutomaticWorkflow(unittest.TestCase):
         state = self.state('other')
         self.assertEqual(state['task']['request'], 'Fix the parser.')
         self.assertEqual(state['task']['constraints'], ['Preserve the public API.'])
-        self.assertEqual(state['task']['targets'], [str(self.project.resolve() / 'added.py')])
+        self.assertEqual(state['task']['targets'], [os.path.normcase(self.project.resolve() / 'added.py')])
         self.assertEqual(state['task']['evidence'], {})
         self.assertEqual(state['automation']['generation'], 2)
 

@@ -87,7 +87,7 @@ def clean_then(then: str) -> str:
 def new_bullet(when, then, scope, kind, source, severity, evidence, status) -> dict:
     when, then = (when if when == "always" else clean_when(when)), clean_then(then)
     ts = text.now()
-    return {"id": text.short_id("b", when + then), "when": when[:120], "then": then[:200], "why": "", "kind": kind,
+    return {"id": text.short_id("b"), "when": when[:120], "then": then[:200], "why": "", "kind": kind,
             "scope": scope, "applicability": "", "keys": text.keywords(when + " " + then, 6), "severity": severity,
             "source": source, "evidence": evidence, "sessions": sorted({e["sid"] for e in evidence if e.get("sid")}),
             "projects": [], "helpful": 0, "harmful": 0, "violations": 0, "relevant": 0, "injected": 0,

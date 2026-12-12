@@ -161,7 +161,7 @@ class Run(unittest.TestCase):
         self.assertEqual(failed['next']['action'], 'retry')
         self.assertEqual(failed['steps'][0]['failure']['exit_code'], 1)
         self.cli('retry', '--step', 'implement')
-        (self.repo / 'data').write_text('fixed\n')
+        (self.repo / 'data').write_bytes(b'fixed\n')
         last = self.claim()
         self.check(last['claim'], 'regression')
         self.check(last['claim'], 'api', 'git', 'diff', '--check')
@@ -383,6 +383,29 @@ class Run(unittest.TestCase):
         self.cli('resume')
         self.assertEqual(self.cli('next')['ready'], ['api','web'])
 
+
+    @unittest.skipIf(os.name == 'nt', 'creating a directory symlink can require elevated privileges')
+    def test_task_uses_its_own_workspace_spelling_for_relative_targets(self):
+        from honey import run, tasks
+        alias = self.root / 'alias'
+        alias.symlink_to(self.repo, target_is_directory=True)
+        state = {}
+        tasks.create(state, 'Fix CSV', 'execute', 'code', str(alias), [str(alias / 'data')])
+        args = run.parser().parse_args(['start', '--from-task'])
+        plan = run._plan(args, str(self.repo.resolve()), state)
+        self.assertEqual(plan['steps'][0]['writes'], ['data'])
+
+    def test_next_and_claim_match_when_process_uses_an_alias(self):
+        from unittest.mock import patch
+        from honey import checkpoints, run
+        self.full_run()
+        self.cli('start', '--goal', 'Fix CSV export')
+        cwd = checkpoints._canonical(self.repo)
+        alias = os.path.join(cwd, '..', 'repo')
+        with patch.dict(os.environ, self.env), patch('os.getcwd', return_value=alias):
+            nxt = run.operate(run.parser().parse_args(['next']), cwd)
+        self.assertTrue(nxt['suggestions'])
+        self.assertEqual(nxt['suggestions'], self.claim()['suggestions'])
 
     def test_workspace_status_guides_existing_task_and_respects_inspection(self):
         def honey(*args, code=0):

@@ -165,6 +165,7 @@ class RuleScopes(Isolated):
     def test_scope_audit_counts_references_without_rewriting_or_echoing_input(self):
         same = lesson('project:beta', 'local')
         foreign = lesson()
+        foreign['id'] = 'b-abc123'  # older ledgers used six hex digits
         foreign['projects'] = ['alpha', 'beta']
         curate.save([same, foreign])
         key = 'codex-historical'
@@ -555,7 +556,9 @@ class ObservationAccounting(Isolated):
         self.assertEqual(feedback[0]['evidence'][0]['skill_sha'], version)
 
     def test_split_sessions_actual_exposure_modes_holdout_and_replay(self):
-        local, foreign = lesson(), lesson('project:beta')
+        with patch('time.time_ns', return_value=1):
+            local, foreign = lesson(), lesson('project:beta')
+        self.assertNotEqual(local['id'], foreign['id'])
         curate.save([local, foreign])
         first = [dict(e='start', proj='alpha', delusional=True), prompt(1),
                  dict(e='inject', ids=[local['id'], foreign['id']])]

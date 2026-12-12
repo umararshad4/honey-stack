@@ -171,7 +171,7 @@ def propose_all() -> list:
             checked[b["id"]] = {"reason": "replay_failed", "version": version, "ts": text.now()}
             checked_dirty = True
             continue  # must catch the real violation and stay quiet elsewhere
-        g = {"id": text.short_id("g", b["id"]), "bullet": b["id"], "version": version,
+        g = {"id": text.short_id("g"), "bullet": b["id"], "version": version,
              "regex": res["regex"], "unless_prompt": res.get("unless_prompt", ""),
              "message": "honey guard: " + text.redact(res["message"], 200) + f" ({b['id']})", "action": "warn", "status": "proposed",
              "verify": verify, "fired": 0, "created": text.now()}

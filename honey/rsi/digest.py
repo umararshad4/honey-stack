@@ -201,7 +201,7 @@ def scope_audit() -> dict:
         for line in header.splitlines():
             if not line.startswith(('EXISTING RULES', 'ACTIVE RULES INJECTED')):
                 continue
-            for bid in re.findall(r'\bb-[a-f0-9]{6}\b', line):
+            for bid in re.findall(r'\bb-(?:[a-f0-9]{6}){1,2}\b', line):
                 scope = ledger.get(bid, {}).get('scope', '')
                 if not scope or (scope.startswith('project:') and not project):
                     result['unknown_references'] += 1

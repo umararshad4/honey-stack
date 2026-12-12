@@ -91,7 +91,9 @@ def _plan(a, cwd, state):
                 or checkpoints._canonical(current.get('cwd', '')) != cwd):
             raise ValueError('an execution task in this workspace is required')
         goal, constraints, checks = contract['request'], contract['constraints'], contract['checks']
-        targets = [os.path.relpath(p, cwd).replace(os.sep, '/') for p in contract['targets']]
+        # The saved workspace may use a Windows short name. Relativize before switching roots.
+        targets = [checkpoints._portable_target(p, current['cwd']).replace(os.sep, '/')
+                   for p in contract['targets']]
     checks = list(dict.fromkeys(checks + (a.check or []))) or ['tests']
     asks = runbook.asks(goal) if goal else []
     items = [dict(id=f'ask-{i}' if asks else 'implement', title=title,
@@ -101,14 +103,14 @@ def _plan(a, cwd, state):
                 integration_checks=a.integration_check or ['integration'], base=a.base, draft=a.draft)
 
 
-def _view(run):
+def _view(run, cwd):
     hidden = {'claim', 'shown'}
     if run['learning'] != 'advisory':
         hidden.add('recovery')
     steps = [{k: v for k, v in s.items() if k not in hidden} for s in run['steps']]
     nxt = scheduler.next_action(run)
     if nxt.get('step'):
-        nxt.update(procedures.advise(run, scheduler.step(run, nxt['step']), os.getcwd()))
+        nxt.update(procedures.advise(run, scheduler.step(run, nxt['step']), cwd))
     public = {k: v for k, v in run.items() if k not in ('history', 'lessons', 'origin')}
     return dict(public, steps=steps, next=nxt)
 
@@ -163,11 +165,11 @@ def operate(a, cwd):
         return dict(lessons=run['lessons'], history=run['history'])
     if a.action == 'check':
         run, failed = run_checks.verify(run, a, cwd)
-        return dict(_view(run), failed=failed)
+        return dict(_view(run, cwd), failed=failed)
     if a.action == 'deliver':
         from honey import run_delivery
         run, failed = run_delivery.deliver(run, a, cwd)
-        return dict(_view(run), failed=failed)
+        return dict(_view(run, cwd), failed=failed)
     if a.action == 'finish':
         if scheduler.next_action(run)['action'] != 'finish':
             raise ValueError('outstanding work or missing evidence')
@@ -180,7 +182,7 @@ def operate(a, cwd):
         run['state'] = 'complete'
         procedures.finish(run)
         runbook.save(run, 'finished')
-        return _view(run)
+        return _view(run, cwd)
     if a.action not in ('start', 'status', 'next', 'handoff'):
         if getattr(a, 'revision', None) not in (None, run['revision']):
             raise ValueError('stale run revision')
@@ -192,7 +194,7 @@ def operate(a, cwd):
         runbook.save(run, a.action, item)
         if a.action in ('claim', 'renew'):
             return _assignment(run, item, advice)
-    view = _view(run)
+    view = _view(run, cwd)
     return view['next'] if a.action == 'next' else view
 
 
