@@ -302,6 +302,9 @@ def _control(argv, cwd, directory):
 
 
 def verify(run, a, cwd):
+    # Direct callers may supply a mixed-case Windows drive or an equivalent path.
+    # Use the same spelling for the origin guard, snapshots and command execution.
+    cwd = checkpoints._canonical(cwd)
     argv = a.argv
     command = shlex.join(argv)
     if not tasks.check_argv(argv):

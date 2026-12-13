@@ -241,7 +241,7 @@ class Evidence(unittest.TestCase):
         for line in ('=== 2 passed in 0.01s ===', 'Tests: 2 passed, 2 total', 'Ran 2 tests in 0.2s'):
             self.assertEqual(check_quality.observe('command', 0, [line])['test_count'], 2)
 
-    def test_session_in_subfolder_cannot_inherit_an_empty_integration_check(self):
+    def subfolder_integration(self):
         file = local.session_file('codex', 'origin')
         state = store.read_json(self.file, {})
         task = state['task']
@@ -255,6 +255,25 @@ class Evidence(unittest.TestCase):
         runbook.save(run, 'claim', item)
         args.claim, args.check, args.argv = item['claim'], 'integration', self.argv
         args.task_check, args.session = 'regression', 'origin'
+        return file, run, args
+
+    def test_joint_check_accepts_equivalent_paths_but_rejects_other_workspaces(self):
+        file, run, args = self.subfolder_integration()
+        args.argv = ['git', 'diff', '--check']
+        with self.assertRaisesRegex(ValueError, 'origin task'):
+            run_checks.verify(run, args, str(self.root))
+        self.assertFalse(store.read_json(file, {})['task']['calls'])
+        alias = os.path.join(self.cwd, 'tests', '..')
+        if os.name == 'nt':
+            drive, path = os.path.splitdrive(alias)
+            alias = drive.upper() + path
+        result, failed = run_checks.verify(run, args, alias)
+        self.assertFalse(failed)
+        self.assertEqual(result['steps'][-1]['state'], 'passed')
+        self.assertIn('regression', store.read_json(file, {})['task']['evidence'])
+
+    def test_session_in_subfolder_cannot_inherit_an_empty_integration_check(self):
+        file, run, args = self.subfolder_integration()
         result, failed = run_checks.verify(run, args, self.cwd)
         self.assertTrue(failed)
         proof = result['steps'][1]['failure']
