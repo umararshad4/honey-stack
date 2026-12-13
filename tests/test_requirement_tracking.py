@@ -189,8 +189,11 @@ class Requirements(unittest.TestCase):
             next_task = self.say(prefix + ' fix the JSON export.')
             self.assertEqual(first['id'], next_task['id'])
             self.assertEqual(len(next_task['requirements']), 2)
-        old = self.say('Fix export.')
-        self.say('Fix unrelated command.')
+        with patch('time.time_ns', return_value=1797185770885908400):
+            old = self.say('Fix export.')
+            replacement = self.say('Fix unrelated command.')
+        self.assertNotEqual(old['id'], replacement['id'])
+        self.assertEqual(scope.handoff(self.ctx.state)['task_id'], replacement['id'])
         self.task('amend', '--task-id', old['id'], '--revision', '1', '--requirement', 'ask-1',
                   '--request', 'Fix a typo', code=2)
         self.assertEqual(tasks.command_kind('honey run amend --from-task --run-id x --revision 1'), 'state')

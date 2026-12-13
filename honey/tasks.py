@@ -5,7 +5,6 @@ import json
 import os
 import re
 import shlex
-import time
 
 from honey import paths
 from honey.hashing import sha256
@@ -81,7 +80,7 @@ def constraints(values):
 
 def create(state, request, mode, operation, cwd, targets=(), checks=None, approved=(), read_only=False,
            task_constraints=(), contract=None):
-    task = {'id': 't' + str(state.get('turn', 0)) + '-' + str(time.time_ns()),
+    task = {'id': text.short_id('t' + str(state.get('turn', 0))),
             'mode': mode, 'read_only': read_only, 'operation': operation, 'request': text.redact(request, REQUEST_LIMIT),
             'cwd': os.path.abspath(cwd), 'targets': list(targets)[:20],
             'approved_actions': list(approved)[:10], 'constraints': constraints(task_constraints),
