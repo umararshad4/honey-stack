@@ -325,16 +325,39 @@ class Evidence(unittest.TestCase):
         self.assertFalse(result['learnable'])
 
     def test_renewed_lease_outlasts_original_expiry(self):
-        self.script.write_text('import time\ntime.sleep(2.3)\nassert 1 + 1 == 2\n')
-        run, args = self.assignment(lease=2)
-        with ThreadPoolExecutor(max_workers=1) as pool:
-            check = pool.submit(run_checks.verify, run, args, self.cwd)
-            time.sleep(1.0)
+        self.script.write_text('''from pathlib import Path
+import time
+Path("../started").touch()
+renewed = Path("../renewed")
+deadline = time.monotonic() + 15
+while not renewed.exists() and time.monotonic() < deadline:
+    time.sleep(.02)
+assert renewed.exists()
+''')
+        remaining = run_checks._remaining
+        renewed = self.root / 'renewed'
+
+        # Advance the lease clock at a real poll while the child is running.
+        # Process startup and Git I/O must not consume the renewal window.
+        def poll(*params):
+            if renewed.exists() or not (self.root / 'started').exists():
+                return remaining(*params)
+            clock.return_value = expiry - 1
             latest = runbook.read(self.cwd)
             item = scheduler.transition(latest, SimpleNamespace(action='renew', claim=args.claim), self.cwd)
             runbook.save(latest, 'renew', item)
-            result, failed = check.result(timeout=8)
+            clock.return_value = expiry + .5
+            left = remaining(*params)
+            self.assertEqual(left, .5)
+            renewed.touch()
+            return left
+
+        with patch('time.time', return_value=time.time()) as clock, patch.object(run_checks, '_remaining', poll):
+            run, args = self.assignment(lease=2)
+            expiry = run['steps'][0]['expires']
+            result, failed = run_checks.verify(run, args, self.cwd)
         self.assertFalse(failed, result['steps'][0]['reason'])
+        self.assertEqual(result['steps'][0]['state'], 'passed')
 
     @unittest.skipUnless(os.name == 'posix', 'requires POSIX permissions')
     def test_mode_only_changes_invalidate_file_and_workspace(self):
