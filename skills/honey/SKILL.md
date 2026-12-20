@@ -49,7 +49,7 @@ Bugs merge onto the flow at `debug`, which hands its fix to `verify`.
 | Design the test matrix and hard edge cases for a feature before writing tests | `test-design` |
 | Set up a monorepo, micro-frontend, microservices, pre-commit hooks, lint/format/CI | `tooling` |
 | Schema design, migrations, indexing, slow queries, N+1, transactions | `database` |
-| Profiling, hot paths, caching, load testing, backend perf with before/after numbers | `perf` |
+| Every API build or change, frontend data paths, profiling, caching and load testing | `perf` |
 | Logging, metrics, tracing, error tracking, SLOs, alerting, instrument a service | `observability` |
 | Design or version a REST/GraphQL/gRPC API, error contracts, pagination, idempotency | `api-design` |
 | Safely upgrade dependencies, patch a CVE, handle a breaking change or EOL | `upgrade` |
@@ -83,7 +83,7 @@ When two rows fit, take the earlier one in the main flow: settle intent before p
 
 ### Overlaps — which one wins
 - **`debug` vs `incident`**: local/non-urgent root-cause → `debug`; production is down or degraded right now → `incident` (mitigate first, then `debug` for the root cause).
-- **`perf` vs `database`**: a slow query, N+1, index, or migration → `database`; profiling, caching, load testing, or a non-DB hot path → `perf`. A slow endpoint caused by SQL is `database`; by CPU/serialization/IO is `perf`.
+- **`perf` vs `database`**: a slow query, N+1, index, or migration → `database`; profiling, caching, load testing, or a non-DB hot path → `perf`. For SQL-bound endpoints use both. Keep the end-to-end checks in `perf`.
 - **`tdd` vs `test-design` vs `qa`**: *what* cases to test → `test-design`; *writing* them test-first → `tdd`; driving the real browser/UI → `qa`.
 - **`review` vs `verify`**: judging someone's diff/PR → `review`; proving your own change is actually done before you claim it → `verify`.
 - **`ship` vs `deploy`**: commit/push/PR → `ship`; getting it running on a server/cloud → `deploy`.

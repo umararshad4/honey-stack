@@ -1,6 +1,6 @@
 ---
 name: perf
-description: "Use when something is slow, costs too much or misses an SLO; profile before fixing."
+description: "Use for every API build or change, frontend data paths, slow or costly work and missed SLOs."
 license: MIT
 metadata:
   reviewed: "2026-10-18"
@@ -10,6 +10,8 @@ metadata:
 # perf
 
 Make it faster, but only where it's actually slow. The bottleneck is almost never where intuition says — measure, fix the hot path, prove the win.
+
+Before building, changing or optimizing any API or frontend data path, follow the mandatory [API performance checks](references/api-performance.md).
 
 **Quality bar (100× scale, half the latency, zero guesses):** Attack performance as if the system must survive 100× today's load at half the latency and half the code—profile and prove the true bottleneck before editing, eliminate wasted work structurally instead of micro-tweaking noise, and prove zero regressions with matched before/after p95/p99 measurements.
 
@@ -22,7 +24,7 @@ Before reporting a measured speedup or choosing between implementations, read [t
 4. **Verify** with before/after on the same workload; keep the change only if the delta beats noise. Report **p50/p95/p99**, not the mean.
 5. **Stop at the target.** Hit the SLO, document the baseline and win, don't chase diminishing returns.
 
-**Premature when:** no measurement, no user-facing problem, no SLO breach, not a hot path. Correctness and clarity first.
+**Speculative tuning is premature when:** no measurement, no user-facing problem, no SLO breach, not a hot path. Correctness and clarity first.
 
 ## Find the bottleneck
 - **USE** (resources): for CPU/memory/disk/network/DB pool check **U**tilization, **S**aturation (queue/wait), **E**rrors.
@@ -42,7 +44,7 @@ Layers closest-first: CDN/edge → HTTP cache headers (`Cache-Control`, `ETag`, 
 Tools: **k6** (default), Gatling, Locust, wrk2, vegeta. Types: smoke → load → stress → spike → **soak** (hours, catches leaks). Define the SLO before testing (e.g. "p99 < 300ms at 2k rps"). **Averages lie** — one slow request per thousand ruins p99 but barely moves the mean; use coordinated-omission-aware tools (wrk2, k6). Ramp to the knee (latency rises sharply / throughput plateaus) to find capacity. `references/load-testing.md`.
 
 ## Confirm before (never on your own)
-- Load/stress testing anything **live or shared** — it can take down prod and dependencies. Use a dedicated/staging env, coordinate with on-call, never point a stress test at a third-party API.
+- Obtain approval for shared staging and coordinate with on-call. Never load-test production, third parties or paths that write, charge, email or trigger other side effects.
 - Profiling or `EXPLAIN ANALYZE` that adds prod overhead or mutates data.
 
 Done when: the bottleneck is identified from a profile, the fix is on the hot path, and before/after numbers (at p95/p99) show the win against the target.
