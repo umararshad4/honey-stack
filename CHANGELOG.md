@@ -10,6 +10,11 @@ Successful main CI automatically versions and publishes releases. Manual release
 
 ## [Unreleased]
 
+## [2.9.0] - 2026-12-20
+
+### Changed
+- feat(frontend): require all applicable Batu design skills (#126)
+
 ## [2.8.0] - 2026-12-20
 
 ### Changed
@@ -457,7 +462,8 @@ Six production-engineering skills, each with current (2026) reference files, dec
   - `/rsi coach`, `/rsi bootstrap`, the upstream radar, a golden suite and holdout sessions
 - `honey install | uninstall | doctor | sync`: dry-run first, recorded in a manifest, fully reversible.
 
-[Unreleased]: https://github.com/umararshad4/honey-stack/compare/v2.8.0...HEAD
+[Unreleased]: https://github.com/umararshad4/honey-stack/compare/v2.9.0...HEAD
+[2.9.0]: https://github.com/umararshad4/honey-stack/compare/v2.8.0...v2.9.0
 [2.8.0]: https://github.com/umararshad4/honey-stack/compare/v2.7.0...v2.8.0
 [2.7.0]: https://github.com/umararshad4/honey-stack/compare/v2.6.0...v2.7.0
 [2.6.0]: https://github.com/umararshad4/honey-stack/compare/v2.5.1...v2.6.0
