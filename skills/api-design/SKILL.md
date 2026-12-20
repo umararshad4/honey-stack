@@ -11,6 +11,8 @@ metadata:
 
 Design an API that's hard to misuse and safe to evolve. Choose the style, model it cleanly, and never break a published contract.
 
+Before building or changing any endpoint, follow the mandatory [API performance checks](../perf/references/api-performance.md).
+
 **Quality bar (zero-breakage 5-year contract):** Design every endpoint, schema, error envelope, pagination seam, and idempotency boundary as if thousands of external clients depend on it at 100× scale and you cannot break a single caller—keep contracts minimal, unambiguous, backward-compatible, and impossible to misuse.
 
 ## Pick the style

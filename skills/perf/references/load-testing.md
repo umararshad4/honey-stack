@@ -10,4 +10,4 @@
 
 **Finding the knee:** ramp load until latency rises sharply / throughput plateaus / errors appear — that inflection is capacity. Record it.
 
-**Confirm before** testing anything live or shared — load tests can take down prod and its dependencies. Use a dedicated/staging env, coordinate with on-call, respect rate limits, never stress a third-party API.
+Use an isolated environment. Shared staging requires approval and coordination with on-call. Never load-test production, third parties or paths that write, charge, email or trigger other side effects.

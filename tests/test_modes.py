@@ -14,6 +14,13 @@ from honey import modes
 
 
 class ResponseModes(unittest.TestCase):
+    def test_api_performance_is_required_on_both_hosts(self):
+        for host, skill in (("codex", "$perf"), ("claude", "honey:perf")):
+            with self.subTest(host=host):
+                lines = modes.render(host, {}).splitlines()
+                self.assertTrue(any(skill in line and "API" in line and "frontend" in line
+                                    for line in lines), "missing API and frontend perf routing")
+
     def setUp(self):
         self.home = Path(tempfile.mkdtemp())
         # A detached RSI job may still hold logs/jobs.log open (Windows refuses to delete it then).
