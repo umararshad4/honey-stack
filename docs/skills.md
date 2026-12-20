@@ -4,11 +4,15 @@ Back to the [README](../README.md).
 
 **Flow:** grill → plan → execute → verify → review → ship. Bugs start at **debug**.
 
-**Automatic** (the agent picks them): `grill` · `plan` · `execute` · `debug` · `tdd` · `verify` · `review` · `ship` · `deploy` · `test-design` · `tooling` · `database` · `perf` · `observability` · `api-design` · `upgrade` · `incident` · `frontend` · `stageshow` · `qa` · `security` · `docs`
+**Automatic** (the agent picks them): `grill` · `plan` · `execute` · `debug` · `tdd` · `verify` · `review` · `ship` · `deploy` · `test-design` · `tooling` · `database` · `perf` · `observability` · `api-design` · `upgrade` · `incident` · `frontend` · `ux-writing` · `stageshow` · `qa` · `security` · `docs`
 
 **On demand** (you call them): `honey` · `rsi` · `unslop` · `reverse-engineer` · `handoff` · `prototype` · `architecture` · `domain` · `teach` · `write-skill` · `principles` · `opensrc` · `project-verify` · `triage` · `research` · `statechart` · `gain` · `stretch` · `super-animation` · `catwalk`
 
 Invoke with `/honey:<skill>` in Claude Code or `$<skill>` in Codex.
+
+## Required UX writing
+
+Every UI build and revamp uses [UX writing](../skills/ux-writing/SKILL.md), including visual updates that retain existing text. Review copy before layout, then check controls, errors, confirmations, loading and empty states in the rendered flow. The skill includes Batuhan Karasakal’s glossary example, copy builders and a dependency-free Node.js checker for supported source files and English locale JSON. Verify unsupported or dynamic text manually.
 
 ## Focused workflows
 

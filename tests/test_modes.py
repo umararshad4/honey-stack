@@ -14,6 +14,16 @@ from honey import modes
 
 
 class ResponseModes(unittest.TestCase):
+    def test_ui_builds_and_revamps_require_ux_writing(self):
+        for host, skill in (("codex", "$ux-writing"), ("claude", "honey:ux-writing")):
+            for mode in modes.MODES:
+                with self.subTest(host=host, mode=mode):
+                    lines = modes.render(host, {"mode": mode}).splitlines()
+                    self.assertTrue(any(skill in line and "UI" in line and "build" in line
+                                        and "revamp" in line and "must" in line for line in lines),
+                                    "missing mandatory UX writing route")
+        self.assertIn("ux-writing", modes.SUBAGENT)
+
     def test_api_performance_is_required_on_both_hosts(self):
         for host, skill in (("codex", "$perf"), ("claude", "honey:perf")):
             with self.subTest(host=host):

@@ -29,7 +29,7 @@ class WorkflowSkills(unittest.TestCase):
                 self.assertIn(f"`{name}`", readme)
 
     def test_workflow_reference_links_are_shipped(self):
-        directories = ENTRY_POINTS + ("frontend", "qa", "perf", "rsi", "write-skill")
+        directories = ENTRY_POINTS + ("frontend", "ux-writing", "qa", "perf", "rsi", "write-skill")
         for name in directories:
             for path in (ROOT / "skills" / name).rglob("*.md"):
                 # Links in fenced examples are instructions for generated files,

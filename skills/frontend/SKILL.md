@@ -11,6 +11,8 @@ metadata:
 
 Match the product that exists before adding to it. A narrow request gets a narrow change with visual parity. A redesign happens only when the user asks for one.
 
+Every UI build and revamp requires [UX writing](../ux-writing/SKILL.md) before layout or implementation, even when reusing existing copy. Plan the words for each state with the controls they describe.
+
 Before changing frontend requests, caching, data loading or rendering of API results, follow the mandatory [API performance checks](../perf/references/api-performance.md).
 
 **Quality bar (Apple design review):** Build every surface as if a ruthless design director and hostile accessibility auditor are inspecting it at 400% zoom across a 375px phone and a 4K monitor looking for any excuse to reject it—zero layout shift, zero unwanted scrollbars, zero flicker, crisp hierarchy, full keyboard/focus perfection, instant-feeling motion, and total parity with the existing design system. Verify the rendered page yourself before calling it done.
@@ -129,6 +131,7 @@ For chat, completion or generative UI using Vercel's SDK, check the installed SD
 
 ## 6. Check it
 
+- **UX writing.** Run the bundled copy checker on affected files and verify the words in the rendered flow. Report accepted exceptions and coverage gaps.
 - **React Doctor** after any React change:
 
   ```bash
@@ -143,7 +146,7 @@ Done when: React Doctor ran or has a skip reason, and every visible change has a
 
 ## Companion design skills
 
-For new screens and redesigns, load these by name when installed: `frontend-design`, `design-taste-frontend`, `hallmark` (audits and redesigns), `ui-ux-pro-max`. They set direction and taste. On an existing surface, this skill's parity rules win. When none are installed, continue with this skill alone.
+For new screens and redesigns, load these by name when installed: `frontend-design`, `design-taste-frontend`, `hallmark` (audits and redesigns), `ui-ux-pro-max`. They set direction and taste. On an existing surface, this skill's parity rules win. If none are installed, continue with the mandatory frontend and UX writing checks.
 
 ## Report
 

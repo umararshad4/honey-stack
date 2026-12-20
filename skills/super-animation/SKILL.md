@@ -12,6 +12,8 @@ metadata:
 
 **“Revamp this” means implement a full UI/UX pass on the requested page, flow or app.** Use the [workspace demo](assets/workspace-demo.html) in **Light** as the reference for layout, controls and motion. Keep the product's branding, language, real data and workflows.
 
+For every UI build or revamp, apply [UX writing](../ux-writing/SKILL.md) before designing and verify the copy in the finished interactions. Respect fixed wording and check that it fits as controls animate.
+
 **Revamps default to Light.** Use a pale canvas, opaque white surfaces and overlays, crisp type, quiet borders and clear selection states from first paint. Use Dark or Liquid Glass only when the user explicitly requests that appearance. Add a theme switcher only on request. Honor existing saved choices.
 
 ## Choose the surface

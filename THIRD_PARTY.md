@@ -13,6 +13,7 @@ honey-stack distills ideas and text from the projects below and vendors some ups
 | REA (reverse-engineer-anything) — vendored in skills/reverse-engineer/references/rea/ @ 39275420 | v6.7.0 | https://github.com/morluto/rea | MIT (`licenses/rea.MIT`) | morluto |
 | MCT toolkit | 3.2.0 | https://github.com/umararshad4/skills-hub | the author's own | King Umar |
 | Emil Kowalski skills (`aiforui.dev/skills`) — vendored in `skills/frontend/references/aiforui/` @ `64eb3deb` | `64eb3deb` (2026-11-15) | https://github.com/emilkowalski/skills | MIT (`licenses/emilkowalski-skills.MIT`, `skills/frontend/references/aiforui/LICENSE`); entry filenames adapted to `GUIDE.md` | Emil Kowalski |
+| [UX writing](https://www.itsbatu.com/skills/ux-writing/) | `13b8cc03` | https://github.com/batuhankarasakal/Skills/tree/13b8cc03768e03fa30c6b4f65ff233ab5667dac5/skills/ux-writing | MIT (`skills/ux-writing/LICENSE`), adapted skill instructions and agent metadata | Batuhan Karasakal |
 | Stageshow | 8020574 | https://github.com/benjitaylor/skills/tree/802057409787133703c56001080169e347305572/stageshow | MIT (`skills/stageshow/LICENSE`); third-party assets have separate terms in `skills/stageshow/NOTICE.md` | Benji Taylor and asset owners |
 | e2e (TesterArmy) | 1d671f6 (2026-11-01) | https://github.com/tester-army/e2e | Apache-2.0; skill entry filenames adapted (`skills/qa/references/tester-army/LICENSE`, `NOTICE`) | TesterArmy, Inc. |
 
