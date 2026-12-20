@@ -97,7 +97,7 @@ const TAG_ROLE = [
   [/^(FormMessage|FormError|ErrorMessage|FieldError|InputError|FormErrorMessage|ValidationMessage|AlertDescription)$/, 'error'],
   [/^(Toast|ToastTitle|ToastDescription)$/, 'toast'],
   [/^(EmptyState|EmptyDescription|EmptyStateDescription)$/, 'empty'],
-  [/^(p|DialogDescription|AlertDialogDescription|SheetDescription|CardDescription|Description|Text|Paragraph|Subtitle|[A-Z]\w*Description)$/, 'body'],
+  [/^(p|Trans|DialogDescription|AlertDialogDescription|SheetDescription|CardDescription|Description|Text|Paragraph|Subtitle|[A-Z]\w*Description)$/, 'body'],
 ];
 const ATTR_ROLE = [
   [/^(label|aria-label|ariaLabel|buttonText|buttonLabel|confirmText|confirmLabel|cancelText|cancelLabel|okText|submitText|submitLabel|ctaText|ctaLabel|actionLabel|actionText|primaryAction|linkText)$/, 'button'],
@@ -125,8 +125,9 @@ const keyRole = k => {
 const strings = [];   // { file, at, text, role, dynamic, how }
 const push = (f, at, text, role, how, dynamic = false) => {
   text = decode(text).replace(/\s+/g, ' ').trim();
-  if (!text || !looksLikeCopy(text)) return;
+  if (!text || !looksLikeCopy(text)) return false;
   strings.push({ f, at, text, role, how, dynamic });
+  return true;
 };
 /* the literal text inside a JSX/HTML element: nested tags dropped, {"strings"} kept, other {expressions} marked */
 function innerText(src, from, name, cap = 1500) {
@@ -139,18 +140,20 @@ function innerText(src, from, name, cap = 1500) {
   if (/<[A-Za-z]/.test(s) && /<(svg|path|img|Icon|[A-Z]\w*Icon)\b/.test(s)) s = s.replace(/<(svg)[\s\S]*?<\/svg>/g, '');
   s = s.replace(/<[^>]*>/g, ' ');
   if (/\{[^}]*\}|\{\{[^}]*\}\}/.test(s)) { dynamic = true; s = s.replace(/\{\{[^}]*\}\}|\{[^}]*\}/g, ' … '); }
-  return { text: s, dynamic };
+  return { text: s, dynamic, end };
 }
 function collectMarkup(f) {
   const src = f.src;
-  // elements
+  // A parent such as <button> already collects nested <Trans> text with its own role.
+  let collectedUntil = 0;
   for (const m of src.matchAll(/<([A-Za-z][\w.:-]*)(?=[\s>\/])((?:[^>"'{]|"[^"]*"|'[^']*'|\{(?:[^{}]|\{[^{}]*\})*\})*)>/g)) {
     const name = m[1].split('.').pop(), attrs = m[2] ?? '', role = roleOf(TAG_ROLE, name);
-    if (role && !/\/\s*$/.test(attrs)) {
+    if (role && !/\/\s*$/.test(attrs) && !(name === 'Trans' && m.index < collectedUntil)) {
       const it = innerText(src, m.index + m[0].length, m[1]);
       if (it && it.text.replace(/…/g, '').trim()) {
-        const r = name === 'Button' || name === 'button' || /Button$/.test(name) ? 'button' : role;
-        push(f, m.index, it.text, /type\s*=\s*["']submit/.test(attrs) && r === 'button' ? 'button' : r, `<${m[1]}>`, it.dynamic);
+        if (push(f, m.index, it.text, role, `<${m[1]}>`, it.dynamic)) {
+          collectedUntil = Math.max(collectedUntil, it.end);
+        }
       }
     }
     // copy in attributes: label="…", title="…", placeholder="…", aria-label={"…"}, :label="'…'"

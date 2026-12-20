@@ -24,6 +24,26 @@ class UXWriting(unittest.TestCase):
                 self.assertIn("(../ux-writing/SKILL.md)", (SKILLS / skill / "SKILL.md").read_text(encoding="utf-8"))
 
     @unittest.skipUnless(shutil.which("node"), "Node.js required to exercise the bundled checker")
+    def test_trans_copy_is_scanned_once_with_the_enclosing_role(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp) / "App.tsx"
+            source.write_text(
+                '<Trans id="confirm">Are you sure?</Trans>\n'
+                '<button><Trans>OK</Trans></button>\n'
+                '<p><Trans>Are you sure?</Trans></p>\n'
+                '<Trans>Changes saved.</Trans>\n'
+                '<Trans id="messages.title" />\n',
+                encoding="utf-8",
+            )
+            run = subprocess.run(["node", str(UX / "scripts/check-ux-writing.mjs"), ".", "--json", "--check"],
+                                 cwd=tmp, capture_output=True, encoding="utf-8", timeout=20)
+            self.assertEqual(run.returncode, 1, run.stderr)
+            report = json.loads(run.stdout)
+            self.assertEqual(report["roles"], {"body": 3, "button": 1})
+            self.assertCountEqual([(item["line"], item["rule"]) for item in report["findings"]],
+                                  [(1, "are-you-sure"), (2, "vague"), (3, "are-you-sure")])
+
+    @unittest.skipUnless(shutil.which("node"), "Node.js required to exercise the bundled checker")
     def test_checker_evaluates_controls_and_locale_against_glossary(self):
         checker = UX / "scripts/check-ux-writing.mjs"
         self.assertTrue(checker.is_file())
