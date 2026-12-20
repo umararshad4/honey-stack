@@ -1,0 +1,108 @@
+/* liquid-glass.css — the material around the refraction: a tint that adapts (light or dark glass, an
+   alpha just strong enough for the text), a rim highlight that follows --lg-angle, an inner bevel, a
+   soft lift off the page, and the fallbacks: plain blur where url() backdrop filters don't render,
+   an opaque surface where there's no backdrop-filter, under reduced transparency, more contrast and
+   forced colors. Pair it with liquid-glass.js, which sets --lg-angle, --lg-spec, --lg-alpha,
+   data-lg-tone and data-lg-mode. Use the classes as they are, or copy the rules onto your own
+   components and keep the tokens.
+
+   Only the tint, the highlight and the text color ever change, and they ease; the filter itself
+   never animates (animating a blur radius re-renders every frame and stutters in Safari). */
+
+@property --lg-angle { syntax: "<angle>"; inherits: true; initial-value: -40deg; }
+@property --lg-spec { syntax: "<number>"; inherits: true; initial-value: .75; }
+@property --lg-alpha { syntax: "<number>"; inherits: true; initial-value: .36; }
+
+:root {
+  --lg-tint-light: 255 255 255;     /* light glass, for bright backdrops */
+  --lg-tint-dark: 22 22 24;         /* dark glass, for dark backdrops */
+  --lg-ink: #1d1d1f;                /* text on light glass */
+  --lg-ink-dark: #f5f5f7;           /* text on dark glass */
+  --lg-solid: rgb(246 246 247);     /* reduced transparency, no backdrop-filter */
+  --lg-solid-dark: rgb(38 38 40);
+  --lg-blur: 14px;                  /* the blur-only fallback: more frost, since nothing bends */
+  --lg-saturate: 170%;
+  --lg-rim: 1.25px;                 /* the highlight's width */
+  --lg-ease: cubic-bezier(.2, 0, 0, 1);
+}
+
+.lg {
+  position: relative;
+  isolation: isolate;                     /* the highlight layers sit above the tint, below the content */
+  color: var(--lg-ink);
+  background-color: rgb(var(--lg-tint-light) / var(--lg-alpha));
+  -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-saturate));
+  backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-saturate));
+  box-shadow: 0 0 0 .5px rgb(0 0 0 / .06), 0 1px 2px rgb(0 0 0 / .06), 0 10px 30px -10px rgb(0 0 0 / .22);
+  transition: --lg-alpha 280ms var(--lg-ease), color 280ms var(--lg-ease), background-color 280ms var(--lg-ease), box-shadow 280ms var(--lg-ease);
+}
+.lg[data-lg-tone="dark"] {
+  color: var(--lg-ink-dark);
+  background-color: rgb(var(--lg-tint-dark) / var(--lg-alpha));
+  box-shadow: 0 0 0 .5px rgb(255 255 255 / .06), 0 1px 2px rgb(0 0 0 / .2), 0 10px 30px -10px rgb(0 0 0 / .45);
+}
+/* the rim: a thin ring, brightest where the light comes from and again, softer, on the far side */
+.lg::before, .lg::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: -1;
+}
+.lg::before {
+  padding: var(--lg-rim);
+  background: conic-gradient(from var(--lg-angle),
+    rgb(255 255 255 / calc(var(--lg-spec))) 0deg, rgb(255 255 255 / calc(var(--lg-spec) * .18)) 55deg,
+    rgb(255 255 255 / calc(var(--lg-spec) * .1)) 125deg, rgb(255 255 255 / calc(var(--lg-spec) * .55)) 180deg,
+    rgb(255 255 255 / calc(var(--lg-spec) * .1)) 235deg, rgb(255 255 255 / calc(var(--lg-spec) * .18)) 305deg,
+    rgb(255 255 255 / calc(var(--lg-spec))) 360deg);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  mix-blend-mode: plus-lighter;
+}
+/* the bevel: light catching the inner edge on the lit side, a faint shade on the other, a soft inner glow */
+.lg::after {
+  box-shadow:
+    inset calc(sin(var(--lg-angle)) * -2px) calc(cos(var(--lg-angle)) * 2px) 3px -1px rgb(255 255 255 / calc(var(--lg-spec) * .5)),
+    inset calc(sin(var(--lg-angle)) * 2px) calc(cos(var(--lg-angle)) * -2px) 3px -1px rgb(255 255 255 / calc(var(--lg-spec) * .18)),
+    inset 0 0 16px -6px rgb(255 255 255 / .28);
+}
+.lg[data-lg-tone="dark"]::after {
+  box-shadow:
+    inset calc(sin(var(--lg-angle)) * -2px) calc(cos(var(--lg-angle)) * 2px) 3px -1px rgb(255 255 255 / calc(var(--lg-spec) * .3)),
+    inset calc(sin(var(--lg-angle)) * 2px) calc(cos(var(--lg-angle)) * -2px) 3px -1px rgb(255 255 255 / calc(var(--lg-spec) * .1)),
+    inset 0 0 16px -6px rgb(255 255 255 / .1);
+}
+/* clear glass: little tint, no frost (media, maps); needs adapt() or a dimming layer under bright content */
+.lg-clear { --lg-alpha: .08; }
+
+/* a selected item inside glass is a fill, never a second glass (glass can't sample glass) */
+.lg-fill { background: rgb(0 0 0 / .07); border-radius: inherit; }
+.lg[data-lg-tone="dark"] .lg-fill { background: rgb(255 255 255 / .14); }
+
+/* secondary text keeps its contrast on both tones */
+.lg .lg-muted { color: color-mix(in srgb, currentColor 62%, transparent); }
+
+/* ---------- fallbacks ---------- */
+
+/* no backdrop-filter at all (old browsers, some WebViews): an opaque surface, never a see-through one */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .lg { background-color: var(--lg-solid); }
+  .lg[data-lg-tone="dark"] { background-color: var(--lg-solid-dark); }
+}
+.lg[data-lg-mode="solid"] { background-color: var(--lg-solid); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.lg[data-lg-mode="solid"][data-lg-tone="dark"] { background-color: var(--lg-solid-dark); }
+@media (prefers-reduced-transparency: reduce) {
+  .lg { background-color: var(--lg-solid) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  .lg[data-lg-tone="dark"] { background-color: var(--lg-solid-dark) !important; }
+  .lg::before { opacity: .5; }
+}
+@media (prefers-contrast: more) {
+  .lg { background-color: var(--lg-solid) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; box-shadow: 0 0 0 1px rgb(0 0 0 / .5); }
+  .lg[data-lg-tone="dark"] { background-color: var(--lg-solid-dark) !important; box-shadow: 0 0 0 1px rgb(255 255 255 / .6); }
+  .lg::before, .lg::after { display: none; }
+}
+@media (forced-colors: active) {
+  .lg { background: Canvas !important; color: CanvasText; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; border: 1px solid CanvasText; }
+  .lg::before, .lg::after { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lg { transition-duration: 0ms; }
+}

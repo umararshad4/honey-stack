@@ -1,0 +1,5 @@
+interface:
+  display_name: "UI casing"
+  short_description: "UI capitalization conventions"
+policy:
+  allow_implicit_invocation: true

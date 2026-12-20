@@ -1,0 +1,5 @@
+interface:
+  display_name: "Perceived speed"
+  short_description: "Loading and optimistic feedback"
+policy:
+  allow_implicit_invocation: true

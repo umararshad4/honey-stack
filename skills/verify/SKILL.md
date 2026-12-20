@@ -76,6 +76,8 @@ Go line by line:
 - **Reach.** Every caller, test, fixture, mock, type, config and doc that references a changed symbol was updated. Grep for it, including string and dynamic references.
 - **Completeness.** A new enum value, status or flag is handled by every consumer that switches on its siblings (allowlists, `switch`/`case` chains, UI dropdowns, persistence).
 - **Clean-up.** Debug logs, temporary tags, `.only`/`.skip`, commented-out code and scratch files are gone. `git diff` shows only intended changes.
+- **UI coverage.** Recheck the changed UI against the [Batu design skills](../frontend/references/batu.md). Require evidence for each applicable skill before marking it verified.
+- **UI writing.** Every UI build or revamp requires [UX writing](../ux-writing/SKILL.md). Check the final scan and rendered states, including retained copy. Report untested states, justified exceptions and manual coverage where the checker cannot read the strings.
 - **UI proof.** A visible UI change was exercised in a browser through the `qa` skill, with the tool, URL, viewport or flow, and result.
 - **TODO.md.** An item is ticked only after its proof exists. Blocked items stay unchecked with the blocker written under them.
 - **Docs.** README, help text, examples and comments match the new behavior, setup, commands or API.

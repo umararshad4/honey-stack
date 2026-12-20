@@ -1,0 +1,5 @@
+interface:
+  display_name: "Liquid glass"
+  short_description: "Liquid Glass surfaces and optics"
+policy:
+  allow_implicit_invocation: true

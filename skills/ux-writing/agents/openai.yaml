@@ -1,0 +1,6 @@
+interface:
+  display_name: "UX writing"
+  short_description: "Write and verify interface copy for every UI build and revamp"
+  default_prompt: "Use $ux-writing to check the interface copy and verify the affected states."
+policy:
+  allow_implicit_invocation: true

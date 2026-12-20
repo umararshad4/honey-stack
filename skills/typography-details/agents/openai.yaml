@@ -1,0 +1,5 @@
+interface:
+  display_name: "Typography details"
+  short_description: "Typography, spacing and wrapping"
+policy:
+  allow_implicit_invocation: true

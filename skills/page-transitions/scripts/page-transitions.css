@@ -1,0 +1,111 @@
+/* page-transitions.css — the View Transition styles page-transitions.js names its elements for: the page
+   (pt-page) slides on a shared axis, forward from the right and back from the left; a nested page (push)
+   covers the old one while it parallaxes under it; a tab panel moves by its index; the chrome (pt-chrome-*)
+   never moves and stays live; shared parts (pt-share-*) travel from their old box to their new one; slow
+   pages and reduced motion crossfade. Pair it with page-transitions.js. The runtime sets the timings and
+   distances on <html> for each navigation (--pt-dur, --pt-x, --pt-w, --pt-under, data-pt-kind, data-pt-dir);
+   the values below are the same defaults, for transitions your router or the browser starts itself.
+
+   Markup:
+   <header data-pt-chrome="header">…</header> <nav data-pt-chrome="sidebar">…</nav>
+   <main data-pt-page>
+     <li data-pt-key="mira"><img data-pt-share="avatar"> <span data-pt-share="title">Mira Sol</span></li>
+     <article data-pt-key="mira"><img data-pt-share="avatar"> <h1 data-pt-share="title">Mira Sol</h1>
+       <div role="tablist" data-pt-chrome="tabs">…</div> <section role="tabpanel">…</section></article>
+   </main>
+
+   MPAs: add @view-transition { navigation: auto; } (below, commented) and name the parts yourself, or load
+   crossDocument() from the runtime render-blocking in <head>. */
+
+:root {
+  --pt-dur: 280ms;                         /* slide 280 · tab 240 · push 300 · fade 150 */
+  --pt-x: 40px;                            /* slide 40 px · tab 24 px */
+  --pt-w: 100vw;                           /* push: the page's width */
+  --pt-under: 25vw;                        /* push: how far the old page moves under the new one (25%) */
+  --pt-s: 1;                               /* 1 forward, -1 back */
+  --pt-ease: cubic-bezier(.2, 0, 0, 1);    /* everything that moves on slide and tab */
+  --pt-push-ease: cubic-bezier(.32, .72, 0, 1);
+  --pt-in: cubic-bezier(.4, 0, 1, 1);      /* the old page fading out */
+  --pt-out: cubic-bezier(0, 0, .2, 1);     /* the new page fading in */
+}
+:root[data-pt-dir="back"] { --pt-s: -1; }
+:root[data-pt-kind="tab"] { --pt-dur: 240ms; --pt-x: 24px; }
+:root[data-pt-kind="push"] { --pt-dur: 300ms; }
+:root[data-pt-kind="fade"] { --pt-dur: 150ms; }
+
+/* MPA: opt in to cross-document transitions (same origin), and give the chrome names the browser keeps
+@view-transition { navigation: auto; }
+header { view-transition-name: pt-chrome-header; view-transition-class: pt-chrome; }
+main { view-transition-name: pt-page; } */
+
+/* Everything that travels (shared parts, any group you name) uses the page's duration and curve. */
+::view-transition-group(*) { animation-duration: var(--pt-dur); animation-timing-function: var(--pt-ease); }
+
+/* The root stays live: what isn't named doesn't animate and shows the real page, not a snapshot. */
+:root:not([data-pt-root])::view-transition-old(root) { display: none; }
+:root:not([data-pt-root])::view-transition-new(root) { animation: none; }
+
+/* Chrome never moves and never crossfades: the old picture is dropped and the new one is the live element,
+   so a sidebar item that becomes current eases on its own CSS transition while the page changes beside it.
+   (Names as well as the class, for browsers before view-transition-class.) */
+::view-transition-group(*.pt-chrome),
+::view-transition-group(pt-chrome-header), ::view-transition-group(pt-chrome-sidebar), ::view-transition-group(pt-chrome-tabs) { animation: none; }
+::view-transition-old(*.pt-chrome),
+::view-transition-old(pt-chrome-header), ::view-transition-old(pt-chrome-sidebar), ::view-transition-old(pt-chrome-tabs) { display: none; }
+::view-transition-new(*.pt-chrome),
+::view-transition-new(pt-chrome-header), ::view-transition-new(pt-chrome-sidebar), ::view-transition-new(pt-chrome-tabs) { animation: none; }
+
+/* The page: clipped to its own box and corners (--pt-radius, from the page's border-radius), so it never
+   slides over the sidebar or out of the window.
+   Slide and tab: a shared axis. The old page leaves 40 px (tab: 24 px) the other way and is gone in the
+   first 35%; only then does the new one fade in, arriving from 40 px on the side it comes from, so the two
+   pages never show through each other. */
+::view-transition-image-pair(pt-page) { overflow: clip; border-radius: var(--pt-radius, 0px); }
+:root[data-pt-root]::view-transition-image-pair(root) { overflow: clip; }
+::view-transition-old(pt-page), :root[data-pt-root]::view-transition-old(root) {
+  animation: pt-fade-out calc(var(--pt-dur) * .35) var(--pt-in) both, pt-leave var(--pt-dur) var(--pt-ease) both; }
+::view-transition-new(pt-page), :root[data-pt-root]::view-transition-new(root) {
+  animation: pt-fade-in calc(var(--pt-dur) * .65) calc(var(--pt-dur) * .35) var(--pt-out) both, pt-enter var(--pt-dur) var(--pt-ease) both; }
+@keyframes pt-leave { to { translate: calc(var(--pt-x) * var(--pt-s) * -1) 0; } }
+@keyframes pt-enter { from { translate: calc(var(--pt-x) * var(--pt-s)) 0; } }
+@keyframes pt-fade-out { to { opacity: 0; } }
+@keyframes pt-fade-in { from { opacity: 0; } }
+
+/* Push (a nested page: settings, a thread, a mobile stack): the new page covers the old one from the right
+   edge while the old one moves a quarter of the way under it and dims a little. Back: the top page leaves
+   to the right, the one under it comes back. Both opaque, so no crossfade. */
+:root[data-pt-kind="push"]::view-transition-old(pt-page), :root[data-pt-kind="push"]::view-transition-new(pt-page),
+:root[data-pt-kind="push"][data-pt-root]::view-transition-old(root), :root[data-pt-kind="push"][data-pt-root]::view-transition-new(root) {
+  mix-blend-mode: normal; animation-duration: var(--pt-dur); animation-timing-function: var(--pt-push-ease); animation-fill-mode: both; animation-delay: 0s; }
+:root[data-pt-kind="push"]::view-transition-new(pt-page), :root[data-pt-kind="push"][data-pt-root]::view-transition-new(root) { animation-name: pt-cover; z-index: 1;
+  box-shadow: -1px 0 0 rgb(128 128 128 / .18), -16px 0 32px -16px rgb(0 0 0 / .22); }
+:root[data-pt-kind="push"]::view-transition-old(pt-page), :root[data-pt-kind="push"][data-pt-root]::view-transition-old(root) { animation-name: pt-under; }
+:root[data-pt-kind="push"][data-pt-dir="back"]::view-transition-old(pt-page), :root[data-pt-kind="push"][data-pt-dir="back"][data-pt-root]::view-transition-old(root) { animation-name: pt-uncover; z-index: 1;
+  box-shadow: -1px 0 0 rgb(128 128 128 / .18), -16px 0 32px -16px rgb(0 0 0 / .22); }
+:root[data-pt-kind="push"][data-pt-dir="back"]::view-transition-new(pt-page), :root[data-pt-kind="push"][data-pt-dir="back"][data-pt-root]::view-transition-new(root) { animation-name: pt-over; z-index: 0; box-shadow: none; }
+@keyframes pt-cover { from { translate: var(--pt-w) 0; } }
+@keyframes pt-uncover { to { translate: var(--pt-w) 0; } }
+@keyframes pt-under { to { translate: calc(var(--pt-under) * -1) 0; filter: brightness(.96); } }
+@keyframes pt-over { from { translate: calc(var(--pt-under) * -1) 0; filter: brightness(.96); } }
+
+/* Fade (unrelated sections, a page that was slow, reduced motion): a 150 ms crossfade in place. A late
+   router transition (pending() in the runtime) wins over every other kind, hence the repeated attribute. */
+:root[data-pt-kind="fade"]::view-transition-old(pt-page), :root[data-pt-late][data-pt-late][data-pt-late]::view-transition-old(pt-page),
+:root[data-pt-kind="fade"][data-pt-root]::view-transition-old(root) { animation: pt-fade-out var(--pt-dur) var(--pt-in) both; }
+:root[data-pt-kind="fade"]::view-transition-new(pt-page), :root[data-pt-late][data-pt-late][data-pt-late]::view-transition-new(pt-page),
+:root[data-pt-kind="fade"][data-pt-root]::view-transition-new(root) { animation: pt-fade-in var(--pt-dur) var(--pt-out) both; }
+:root[data-pt-late] { --pt-dur: 160ms; }
+
+/* The new page's heading takes focus (tabindex=-1) so screen readers announce it; it isn't a control, so no ring. */
+[data-pt-page] h1[tabindex="-1"]:focus, [data-pt-focus][tabindex="-1"]:focus { outline: none; }
+
+/* Reduced motion: nothing slides, covers or travels; the page crossfades. The runtime also drops the shared
+   names, so parts fade with their page instead of flying. Transitions started by a router or the browser
+   get the same from these rules. */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*) { animation-duration: 0s !important; }
+  ::view-transition-old(pt-page), ::view-transition-old(*.pt-shared), :root[data-pt-root]::view-transition-old(root) {
+    animation: pt-fade-out 150ms var(--pt-in) both !important; translate: none !important; filter: none !important; z-index: auto !important; box-shadow: none !important; }
+  ::view-transition-new(pt-page), ::view-transition-new(*.pt-shared), :root[data-pt-root]::view-transition-new(root) {
+    animation: pt-fade-in 150ms var(--pt-out) both !important; translate: none !important; box-shadow: none !important; }
+}

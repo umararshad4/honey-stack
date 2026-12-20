@@ -1,0 +1,5 @@
+interface:
+  display_name: "Surface morph"
+  short_description: "Menu, dialog and popover motion"
+policy:
+  allow_implicit_invocation: true

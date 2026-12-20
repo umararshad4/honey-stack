@@ -1,0 +1,5 @@
+interface:
+  display_name: "Chart motion"
+  short_description: "Chart updates and interactions"
+policy:
+  allow_implicit_invocation: true

@@ -1,0 +1,5 @@
+interface:
+  display_name: "Canvas navigation"
+  short_description: "Pan, zoom and canvas navigation"
+policy:
+  allow_implicit_invocation: true

@@ -1,0 +1,5 @@
+interface:
+  display_name: "Focus flow"
+  short_description: "Keyboard navigation and focus"
+policy:
+  allow_implicit_invocation: true

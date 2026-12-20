@@ -1,0 +1,5 @@
+interface:
+  display_name: "Interaction states"
+  short_description: "Control states and feedback"
+policy:
+  allow_implicit_invocation: true

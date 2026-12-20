@@ -1,0 +1,5 @@
+interface:
+  display_name: "Smart guides"
+  short_description: "Canvas snapping and alignment"
+policy:
+  allow_implicit_invocation: true
