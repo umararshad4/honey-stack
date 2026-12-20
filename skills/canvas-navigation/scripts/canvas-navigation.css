@@ -1,0 +1,121 @@
+/* canvas-navigation.css — the surface of an infinite canvas: a viewport that owns its gestures
+   (touch-action none, no overscroll, no text selection while panning, a hand cursor for the hand tool
+   and space, a closed hand while dragging), a world laid out at 1:1 and moved with one transform from
+   its top-left corner, a dot grid that the runtime spaces and fades, level-of-detail helpers that read
+   the zoom bands the runtime sets, canvas chrome that keeps its screen size at every zoom (selection
+   outlines, handles, frame labels), a minimap with its viewport rectangle, and a zoom readout. Pair it
+   with canvas-navigation.js. Use the classes as they are, or copy the rules onto your own components
+   and keep the tokens.
+
+   Markup:
+   <div class="cn-viewport" tabindex="0" aria-label="Canvas">
+     <div class="cn-grid" aria-hidden="true"></div>
+     <div class="cn-world">
+       <section class="cn-frame" data-cn-item style="left:0;top:0;width:900px;height:620px">
+         <span class="cn-frame-label">Research</span>…</section>
+       <article class="cn-card" data-cn-item style="left:960px;top:40px">
+         <h3>Title</h3><p class="cn-lod-text">Body</p><i class="cn-greek" aria-hidden="true"></i></article>
+     </div>
+     <div class="cn-minimap" aria-hidden="true"></div>
+   </div> */
+
+/* Tokens. Each one reads a shadcn-style project variable first (--foreground, --muted-foreground,
+   --background, --border, --ring, --primary, --radius, --ease-out), so a design system that has them
+   restyles the canvas without touching this file; override any --cn-* to go further. They are declared
+   on .light and .dark as well as :root, so a themed subtree resolves them against its own colours. */
+:root, .light, .dark {
+  --cn-ink: var(--foreground, oklch(0.175 0 0));
+  --cn-muted: var(--muted-foreground, oklch(0.538 0 0));
+  --cn-surface: var(--background, oklch(1 0 0));
+  --cn-board: color-mix(in oklab, var(--cn-ink) 2.5%, var(--cn-surface));     /* the canvas, a step off the cards */
+  --cn-line: color-mix(in oklab, var(--cn-ink) 8%, transparent);              /* hairlines */
+  --cn-dot: color-mix(in srgb, var(--cn-ink) 17%, var(--cn-board));          /* grid dots: opaque, so levels can overlap */
+  --cn-select: var(--option-blue, oklch(0.56 0.18 258));                      /* selection outlines and handles */
+  --cn-view: var(--cn-ink);                                                   /* the minimap's viewport rectangle */
+  --cn-radius: var(--radius, 0.625rem);
+  --cn-ease: var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+  --cn-shadow: 0 1px 2px rgb(0 0 0 / .05), 0 4px 12px -4px rgb(0 0 0 / .08);
+}
+.dark {
+  --cn-board: color-mix(in oklab, var(--cn-ink) 3%, var(--cn-surface));
+  --cn-line: color-mix(in oklab, var(--cn-ink) 8%, transparent);
+  --cn-dot: color-mix(in srgb, var(--cn-ink) 16%, var(--cn-board));
+  --cn-shadow: 0 1px 2px rgb(0 0 0 / .4), 0 6px 16px -6px rgb(0 0 0 / .5);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) {
+    --cn-board: color-mix(in oklab, var(--cn-ink) 3%, var(--cn-surface));
+    --cn-dot: color-mix(in srgb, var(--cn-ink) 16%, var(--cn-board));
+    --cn-shadow: 0 1px 2px rgb(0 0 0 / .4), 0 6px 16px -6px rgb(0 0 0 / .5);
+  }
+}
+
+/* the viewport owns every gesture inside it: no browser pan or pinch on touch (touch-action), no
+   scroll chaining or back-swipe (overscroll-behavior), no accidental text selection while dragging */
+.cn-viewport {
+  position: relative; overflow: hidden; isolation: isolate; contain: layout paint;
+  touch-action: none; overscroll-behavior: none; -webkit-user-select: none; user-select: none;
+  background: var(--cn-board); outline: none; cursor: default;
+}
+.cn-viewport:focus-visible { box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--cn-select) 60%, transparent); }
+.cn-viewport[data-cn-tool="hand"] { cursor: grab; }
+.cn-viewport[data-cn-panning] { cursor: grabbing; }
+.cn-viewport[data-cn-panning] * { pointer-events: none; }      /* hover states don't flicker under a pan */
+
+/* the world: 1:1 layout, one transform from its top-left corner, set by the runtime every frame.
+   No will-change here: the runtime adds it while the camera moves and removes it at rest, so text is
+   re-rasterised at the zoom it's read at. A permanent will-change: transform keeps the bitmap made at
+   the first zoom, which blurs everything you zoom into. */
+.cn-world { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.cn-world > [data-cn-item], .cn-world > .cn-frame { position: absolute; }
+
+/* the dot grid: two layers (coarse, fine), spaced and positioned by the runtime; the fine one fades
+   through --cn-dot-fine. Dots are 1 px on screen at every zoom. */
+.cn-grid {
+  position: absolute; inset: 0; pointer-events: none;
+  background-image:
+    radial-gradient(circle at center, var(--cn-dot) 0.75px, transparent 1.25px),
+    radial-gradient(circle at center, color-mix(in srgb, var(--cn-dot) var(--cn-dot-fine, 100%), transparent) 0.75px, transparent 1.25px);
+}
+
+/* level of detail. --cn-lod-1 rises from 0 to 1 across the far band (≈ 30–45%), --cn-lod-2 across the
+   near band (≈ 60–85%), with the gesture, so detail fades in as you zoom instead of popping at a
+   threshold. Text that would be under ~4 px on screen is drawn as soft bars (greeking). [data-lod]
+   on the viewport (far · mid · near, with hysteresis) is for mounting what can't fade. */
+.cn-lod-1 { opacity: var(--cn-lod-1, 1); }
+.cn-lod-2 { opacity: var(--cn-lod-2, 1); }
+.cn-greek { display: block; position: absolute; pointer-events: none; border-radius: 999px;
+  background: color-mix(in oklab, currentColor 16%, transparent); opacity: calc(1 - var(--cn-lod-1, 1)); }
+.cn-viewport[data-lod="far"] .cn-near-only, .cn-viewport[data-lod="mid"] .cn-near-only { visibility: hidden; }
+
+/* chrome on the canvas keeps its screen size at every zoom: multiply by --cn-inv (1 / zoom) */
+.cn-frame { border-radius: calc(12px); background: var(--cn-surface);
+  box-shadow: 0 0 0 calc(1px * var(--cn-inv, 1)) var(--cn-line); }
+.cn-frame-label { position: absolute; left: 0; bottom: 100%; transform-origin: 0 100%;
+  transform: scale(var(--cn-inv, 1)) translateY(-6px); white-space: nowrap;
+  font-size: 12px; line-height: 16px; font-weight: 500; color: var(--cn-muted); }
+[data-cn-item] { outline: calc(1.5px * var(--cn-inv, 1)) solid transparent; outline-offset: calc(2px * var(--cn-inv, 1));
+  transition: outline-color 120ms var(--cn-ease); }
+.cn-selected { outline-color: var(--cn-select); }
+.cn-handle { position: absolute; width: 8px; height: 8px; margin: -4px 0 0 -4px; transform: scale(var(--cn-inv, 1));
+  border-radius: 2px; background: var(--cn-surface); box-shadow: 0 0 0 1.5px var(--cn-select); }
+.cn-fixed { transform: scale(var(--cn-inv, 1)); transform-origin: 0 0; }    /* collaborator cursors, comment pins */
+
+/* the minimap: a quiet card in the corner, the content as soft shapes, the viewport as a rectangle */
+.cn-minimap { position: absolute; right: 12px; bottom: 12px; width: 176px; height: 112px; border-radius: 10px;
+  background: var(--cn-surface);      /* opaque: a translucent map over moving content reads as a smudge */
+  box-shadow: 0 0 0 1px var(--cn-line), var(--cn-shadow); overflow: hidden; touch-action: none; cursor: pointer; }
+.cn-minimap svg { display: block; }
+.cn-minimap-item { fill: color-mix(in oklab, var(--cn-ink) 9%, transparent); }
+.cn-minimap-item[data-tone="yellow"] { fill: color-mix(in oklab, oklch(0.85 0.14 90) 70%, transparent); }
+.cn-minimap-item[data-tone="blue"] { fill: color-mix(in oklab, var(--cn-select) 45%, transparent); }
+.cn-minimap-item[data-tone="frame"] { fill: color-mix(in oklab, var(--cn-ink) 4%, transparent); stroke: var(--cn-line); stroke-width: 1; }
+.cn-minimap-view { fill: color-mix(in oklab, var(--cn-view) 6%, transparent); stroke: color-mix(in oklab, var(--cn-view) 55%, transparent);
+  stroke-width: 1.25; rx: 3px; vector-effect: non-scaling-stroke; }
+
+/* the zoom readout: tabular figures so "38%" → "100%" doesn't shift the buttons beside it */
+.cn-zoom { font-variant-numeric: tabular-nums; min-width: 4.5ch; text-align: center; }
+
+@media (prefers-reduced-motion: reduce) {
+  .cn-greek, .cn-lod-1, .cn-lod-2 { transition: none; }
+}

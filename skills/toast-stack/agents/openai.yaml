@@ -1,0 +1,5 @@
+interface:
+  display_name: "Toast stack"
+  short_description: "Toast stacking, timing and undo"
+policy:
+  allow_implicit_invocation: true

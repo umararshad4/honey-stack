@@ -1,0 +1,28 @@
+/* data-formatting.css — the few styles formatted data needs: numbers in tabular figures aligned to the
+   end of their column (right in LTR, left in RTL), a muted unit beside a value, a muted em dash for
+   empty values, middle-truncated names that stay on one line, and the visually hidden full text that
+   fit() leaves for screen readers. Pair it with data-formatting.js. Every colour reads the project's
+   shadcn-style variables first. */
+
+:where(.df-num, td.df-num, th.df-num) {
+  font-variant-numeric: tabular-nums;                /* every digit the same width, so columns line up */
+  text-align: end;                                   /* right in LTR, left in RTL: never "right" */
+  white-space: nowrap;
+}
+/* big numbers (KPIs) keep tabular figures and tighten a touch; the currency sign and unit step back */
+:where(.df-kpi) { font-variant-numeric: tabular-nums; letter-spacing: -0.02em; white-space: nowrap; }
+:where(.df-unit, .df-kpi [data-part="currency"], .df-kpi [data-part="unit"], .df-kpi [data-part="compact"]) {
+  color: var(--df-muted, var(--muted-foreground, rgb(0 0 0 / 55%)));
+}
+:where(.df-up) { color: var(--df-up, var(--option-green, oklch(0.6 0.13 165))); }
+:where(.df-down) { color: var(--df-down, var(--destructive, oklch(0.577 0.245 27.325))); }
+:where(.df-empty) { color: var(--df-muted, var(--muted-foreground, rgb(0 0 0 / 55%))); }
+
+/* names, files and IDs: one line, cut by fit() to the real width (middle for files and IDs, end for prose) */
+:where([data-truncate], .df-trunc) { display: block; min-width: 0; overflow: hidden; white-space: nowrap; }
+:where(.df-id) { font-family: var(--df-mono, ui-monospace, "SF Mono", Menlo, monospace); font-size: 0.92em; }
+
+/* values in another script inside a row (an Arabic name in an English table) keep their own direction */
+:where(bdi, .df-iso) { unicode-bidi: isolate; }
+
+.df-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

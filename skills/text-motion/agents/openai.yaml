@@ -1,0 +1,5 @@
+interface:
+  display_name: "Text motion"
+  short_description: "Animate changing text and digits"
+policy:
+  allow_implicit_invocation: true

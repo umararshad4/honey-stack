@@ -1,0 +1,5 @@
+interface:
+  display_name: "Dimensional icons"
+  short_description: "Dimensional icon sets and motion"
+policy:
+  allow_implicit_invocation: true

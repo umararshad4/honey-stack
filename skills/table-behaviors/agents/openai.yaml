@@ -1,0 +1,5 @@
+interface:
+  display_name: "Table behaviors"
+  short_description: "Interactive tables and grids"
+policy:
+  allow_implicit_invocation: true

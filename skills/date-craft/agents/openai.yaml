@@ -1,0 +1,5 @@
+interface:
+  display_name: "Date craft"
+  short_description: "Date entry, pickers and ranges"
+policy:
+  allow_implicit_invocation: true

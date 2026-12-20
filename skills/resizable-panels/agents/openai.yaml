@@ -1,0 +1,5 @@
+interface:
+  display_name: "Resizable panels"
+  short_description: "Resizable panes and split views"
+policy:
+  allow_implicit_invocation: true

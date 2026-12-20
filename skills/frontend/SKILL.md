@@ -11,6 +11,8 @@ metadata:
 
 Match the product that exists before adding to it. A narrow request gets a narrow change with visual parity. A redesign happens only when the user asks for one.
 
+For all UI work, consult the [27 Batu design skills](references/batu.md) first. All matches are mandatory alongside the applicable aiforui guides.
+
 Every UI build and revamp requires [UX writing](../ux-writing/SKILL.md) before layout or implementation, even when reusing existing copy. Plan the words for each state with the controls they describe.
 
 Before changing frontend requests, caching, data loading or rendering of API results, follow the mandatory [API performance checks](../perf/references/api-performance.md).
@@ -142,7 +144,7 @@ For chat, completion or generative UI using Vercel's SDK, check the installed SD
 - **Typecheck** when props, shared types or route params changed.
 - **Responsive.** View the changed surface at 1440x900 and 390x844: no horizontal scroll, no clipped or overlapping text, controls still reachable. Run this through the `qa` skill, which owns the browser tool choice and the evidence line.
 
-Done when: React Doctor ran or has a skip reason, and every visible change has a browser evidence line from `qa`.
+Done when: each matching Batu skill has evidence or a stated gap, React Doctor ran or has a skip reason, and every visible change has a browser evidence line from `qa`.
 
 ## Companion design skills
 

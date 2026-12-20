@@ -130,6 +130,8 @@ Nothing in the loop blocks. Each hint is added only when its pattern matches.
 | **Automatic** | `grill` `plan` `execute` `debug` `tdd` `verify` `review` `ship` `deploy` `test-design` `tooling` `database` `perf` `observability` `api-design` `upgrade` `incident` `frontend` `ux-writing` `stageshow` `qa` `security` `docs` |
 | **On demand** | `honey` `rsi` `unslop` `reverse-engineer` `handoff` `prototype` `architecture` `domain` `teach` `write-skill` `principles` `opensrc` `project-verify` `triage` `research` `statechart` `gain` `stretch` `super-animation` `catwalk` |
 
+For UI work Honey requires every applicable skill in [Batu’s 27 design skills](skills/frontend/references/batu.md). UX writing applies to every build and revamp.
+
 Call a skill with `/honey:<skill>` in Claude Code or `$<skill>` in Codex. See [docs/skills.md](docs/skills.md) for focused workflows and browser QA.
 
 ## Browser QA with agent-browser

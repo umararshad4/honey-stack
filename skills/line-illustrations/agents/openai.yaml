@@ -1,0 +1,5 @@
+interface:
+  display_name: "Line illustrations"
+  short_description: "Monochrome SVG line art"
+policy:
+  allow_implicit_invocation: true

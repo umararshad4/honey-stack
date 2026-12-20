@@ -1,0 +1,5 @@
+interface:
+  display_name: "Cursor craft"
+  short_description: "Custom and adaptive cursors"
+policy:
+  allow_implicit_invocation: true

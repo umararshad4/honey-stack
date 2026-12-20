@@ -1,0 +1,5 @@
+interface:
+  display_name: "Media controls"
+  short_description: "Audio and video player controls"
+policy:
+  allow_implicit_invocation: true

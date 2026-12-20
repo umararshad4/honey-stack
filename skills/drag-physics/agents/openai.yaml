@@ -1,0 +1,5 @@
+interface:
+  display_name: "Drag physics"
+  short_description: "Drag, swipe and snap behavior"
+policy:
+  allow_implicit_invocation: true

@@ -1,0 +1,62 @@
+/* cursor-craft.css — the tokens and guards for cursor-craft.js: the drawn cursor's ink and opacities
+   per theme, the system cursor hidden only while the script runs on a fine, hover-capable pointer,
+   and given back in fields, embeds, [data-cursor=system], forced colors and touch. Pair it with
+   cursor-craft.js, which adds .cc-on to its root once it is running (so a failed script never leaves
+   the page without a cursor) and .cc-system while the pointer is somewhere the system cursor owns.
+
+   Markup: nothing is required. Buttons, [role=button], tabs, options and small links get the highlight;
+   data-cursor="text" | "pen" | "pencil" | "crop" | "grab" | "move" | "zoom" | "eyedropper" |
+   "crosshair" | "system" | "dot" opts an element in or out; data-cursor-pad="4" grows a highlight
+   past a tight icon; [data-cursor-content] on a child moves only that child with the pointer. */
+
+:root, .light {
+  --cc-ink: oklch(0.175 0 0);      /* the cursor's colour: the text colour, so it reads on the page */
+  --cc-dot: .3;                    /* the 18 px dot over nothing */
+  --cc-hover: .08;                 /* the highlight behind a button: a hover fill, not a shape on top */
+  --cc-press: .13;                 /* the highlight while the button is held */
+  --cc-beam: .8;                   /* the I-beam */
+  --cc-tool-ink: oklch(0.175 0 0); /* tool outlines; the body and halo stay white on every theme */
+}
+.dark {
+  --cc-ink: oklch(0.985 0 0);
+  --cc-dot: .34;
+  --cc-hover: .11;
+  --cc-press: .16;
+  --cc-beam: .85;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) { --cc-ink: oklch(0.985 0 0); --cc-dot: .34; --cc-hover: .11; --cc-press: .16; --cc-beam: .85; }
+}
+
+/* The system cursor goes only where the drawn one has taken over: on a mouse or trackpad, once the
+   script runs, and never in a field, an embed or an element that asks for it back. !important is on
+   purpose: the drawn cursor replaces every author cursor inside its root, including cursor: pointer. */
+@media (hover: hover) and (pointer: fine) {
+  .cc-on:not(.cc-system),
+  .cc-on:not(.cc-system) :not(:is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="button"], [type="submit"], [type="reset"], [type="color"], [type="file"]),
+    textarea, select, [contenteditable]:not([contenteditable="false"]), iframe, embed, object, video[controls], audio[controls],
+    [data-cursor="system"], [data-cursor="system"] *)) { cursor: none !important; }
+}
+
+/* Never on touch, pen or a coarse pointer, never in forced colors: the system cursor (or none) is right there. */
+@media (hover: none), (pointer: coarse), (forced-colors: active) {
+  .cc-layer { display: none !important; }
+  .cc-on, .cc-on * { cursor: auto; }
+}
+
+/* The drawn layer. The script injects the same minimal rules; these are here to copy and restyle. */
+.cc-layer { position: fixed; left: 0; top: 0; width: 0; height: 0; pointer-events: none; z-index: 2147483646; contain: layout style; }
+.cc-cursor { position: absolute; left: 0; top: 0; width: 0; height: 0; will-change: transform; pointer-events: none; }
+.cc-shape { position: absolute; left: 0; top: 0; background: var(--cc-ink); contain: strict; will-change: transform, opacity; }
+.cc-tool { position: absolute; left: 0; top: 0; width: 24px; height: 24px; overflow: visible; color: var(--cc-tool-ink); filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / .28)); }
+
+/* A highlighted button: the drawn highlight is its hover, so a quiet button's own hover fill steps
+   aside inside .cc-on (keep solid buttons' fills: the highlight sits on them at 7%). Its icon can
+   ease with the pointer's progress: --cc-p goes 0 → 1 on the same spring as the morph. Example:
+   .cc-on .icon-btn:hover { background: transparent }
+   .icon-btn svg { color: color-mix(in oklab, var(--foreground) calc(var(--cc-p, 0) * 100%), var(--muted-foreground)) } */
+
+/* Reduced motion: the runtime already changes shapes at once and keeps content still; no trail. */
+@media (prefers-reduced-motion: reduce) {
+  .cc-trail { display: none; }
+}

@@ -22,7 +22,10 @@ class ResponseModes(unittest.TestCase):
                     self.assertTrue(any(skill in line and "UI" in line and "build" in line
                                         and "revamp" in line and "must" in line for line in lines),
                                     "missing mandatory UX writing route")
+                    frontend = "$frontend" if host == "codex" else "honey:frontend"
+                    self.assertTrue(any(frontend in line and "Batu" in line for line in lines))
         self.assertIn("ux-writing", modes.SUBAGENT)
+        self.assertIn("Batu", modes.SUBAGENT)
 
     def test_api_performance_is_required_on_both_hosts(self):
         for host, skill in (("codex", "$perf"), ("claude", "honey:perf")):

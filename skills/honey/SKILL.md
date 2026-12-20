@@ -55,6 +55,7 @@ Bugs merge onto the flow at `debug`, which hands its fix to `verify`.
 | Safely upgrade dependencies, patch a CVE, handle a breaking change or EOL | `upgrade` |
 | A production outage: triage, mitigate, roll back, communicate, postmortem | `incident` |
 | A skill misfired or a lesson should stick; improve honey-stack itself | `rsi` |
+| UI design, implementation, fixes, revamps, review or QA | `frontend` and **all** applicable [Batu design skills](../frontend/references/batu.md) are required together |
 | Every UI build, redesign or revamp, plus interface copy work | `ux-writing` is required alongside the primary skill, including `frontend` and `super-animation` |
 | Design, build, fix or review web UI, including accessibility, responsive layouts, design systems, gestures, UI library choice, Vercel AI SDK UI or `aiforui.dev/skills` work | `frontend` for current Vercel and Google web.dev guidance and the `references/aiforui/` guides, alongside the task’s primary skill |
 | Mocked product UI illustrations or animated cursor demos | `stageshow` |

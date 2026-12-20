@@ -1,0 +1,5 @@
+interface:
+  display_name: "Marquee select"
+  short_description: "Drag selection in grids or canvases"
+policy:
+  allow_implicit_invocation: true

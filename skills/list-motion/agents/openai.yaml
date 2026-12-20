@@ -1,0 +1,5 @@
+interface:
+  display_name: "List motion"
+  short_description: "List and grid update motion"
+policy:
+  allow_implicit_invocation: true

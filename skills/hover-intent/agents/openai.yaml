@@ -1,0 +1,5 @@
+interface:
+  display_name: "Hover intent"
+  short_description: "Pointer intent for hover menus"
+policy:
+  allow_implicit_invocation: true

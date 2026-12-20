@@ -17,6 +17,8 @@ Use tester-army/e2e's actual CLI and project MCP server. Start with an existing 
 
 Map the request and changed files to cases and relevant viewports. Create a complete case matrix before the first full run. Keep cases independent so one failure cannot hide another requirement.
 
+For UI checks, exercise every relevant behavior from the [Batu design skills](../frontend/references/batu.md) and record results or gaps.
+
 For worst-case data, overflow or localization stress tests, follow [UI stress testing](references/stress-ui.md). For phone/PWA issues, also use [mobile behavior](../frontend/references/mobile.md); emulator results are preliminary until the affected interaction runs on the target browser and a real device, and an unavailable device stays unverified. Motion review and frame profiling live in [motion review](../frontend/references/motion-review.md) and [motion performance](../frontend/references/motion-performance.md).
 
 Reuse verified configuration, versions, sessions and dependency setup from this session. For a new target, inspect the package/lockfile, `e2e.config.*`, startup and auth; run `node --version`, `npx e2e --version`, and `npx e2e list`. Prove a deterministic smoke first; an existing matching test can serve as the smoke. A missing model provider blocks agent goals, not deterministic tests.

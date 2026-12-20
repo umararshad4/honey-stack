@@ -11,6 +11,8 @@ metadata:
 
 ## Required in Honey
 
+For UI work, also apply all matching [Batu design skills](../frontend/references/batu.md). Reuse any skills already loaded.
+
 Apply this workflow **before designing or coding every UI build and revamp**, including visual-only redesigns, and verify it again before handoff. Review the existing words even when the brief keeps them unchanged. Preserve requested wording, established product terms, translations and behavior. Flag conflicts instead of silently expanding scope. Offer Undo only when the product can actually reverse the action.
 
 - Resolve `<this-skill>` to the directory containing this file. From the target project, run the [bundled checker](scripts/check-ux-writing.mjs) on the affected source and English locale paths before edits when they exist, then again with `--check --all` after edits. Use the [builders](scripts/ux-writing.js) directly from the skill. No package install or app dependency is required.

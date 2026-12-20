@@ -1,0 +1,5 @@
+interface:
+  display_name: "Editor craft"
+  short_description: "Rich text and editor commands"
+policy:
+  allow_implicit_invocation: true
