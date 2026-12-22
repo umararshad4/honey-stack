@@ -472,6 +472,14 @@ def report(weeks: int = 4) -> str:
     imp_err = (last_imp.get("result") or {}).get("error") if isinstance(last_imp.get("result"), dict) else None
     if imp_err:
         out.append(f"- warning: last improvement pass errored: {str(imp_err)[:140]}")
+    if os.path.lexists(paths.path("state", "workflow-preferences.json")):
+        from honey import workflows
+        try:
+            summary = workflows.weekly()
+            if summary:
+                out.append("\n" + summary)
+        except (ValueError, OSError):
+            out.append("- Workflow metrics unavailable.")
     txt = "\n".join(out)
     store.write_text(paths.path("coach", time.strftime("%G-W%V") + ".md"), txt + "\n")
     return txt

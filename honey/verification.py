@@ -158,7 +158,7 @@ def observe(argv, cwd, *, deadline, lease=None):
         return proof, reason, log.read(20000).decode('utf-8', 'replace'), size > 20000
 
 
-def run(file, check, argv, *, execute=None, guard=None):
+def run(file, check, argv, *, execute=None, guard=None, cell=None):
     from honey import tasks
     if not tasks.check_argv(argv):
         raise ValueError('task run requires a recognized test, lint, typecheck or diff-check command')
@@ -172,6 +172,10 @@ def run(file, check, argv, *, execute=None, guard=None):
                 raise ValueError('Recovery ownership changed. Verify in the current session.')
             if guard:
                 guard(task)
+            if cell is not None:
+                from honey import workflow_proof
+                workflow_proof.validate_cell(state, cell)
+                revision = task.get('scope_revision')
             before = snapshot(task['cwd'])
             ident = task['id']
             command = shlex.join(argv)
@@ -201,6 +205,10 @@ def run(file, check, argv, *, execute=None, guard=None):
                      'success': success, **observed, 'mutation': task['mutation'], 'fingerprint': fingerprint,
                      'command': text.redact(command, 160), 'cwd': task['cwd'],
                      'duration_ms': round((time.monotonic() - started) * 1000)}
+            if cell is not None:
+                if task.get('scope_revision') != revision:
+                    raise ValueError('scope changed during cell verification')
+                proof.update(cell=cell, scope_revision=revision)
             tasks._outcome(task, fingerprint, 'passed' if success else 'failed')
             task['calls'] = (task.get('calls', []) + [proof])[-40:]
             if success:
