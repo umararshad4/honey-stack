@@ -152,7 +152,7 @@ def imperative(prompt):
         for part in re.split(r'[.?!\n;]+', prompt))
 
 
-def advance(ctx, prompt):
+def advance(ctx, prompt, *, inspect_only=False):
     """Keep explicit continuations; a fresh request starts with no prior proof or authority."""
     from honey import intent, recall
     from honey.rsi import signals
@@ -164,7 +164,7 @@ def advance(ctx, prompt):
     request, prompt = prompt, recall.action_text(prompt)
     if old and not prompt.strip():
         return
-    explicit = not prompt.strip() or bool(INSPECT.search(prompt))
+    explicit = inspect_only or not prompt.strip() or bool(INSPECT.search(prompt))
     status = intent.status_check(prompt)
     action = imperative(ADDITION.sub('', prompt)) and not status
     question = not action and bool(intent.TIMING.fullmatch(prompt) or status
@@ -267,6 +267,8 @@ def _single_command_kind(words, _depth=0):
     if exe in ('python', 'python3') and args and os.path.abspath(args[0]) == os.path.join(paths.REPO, 'bin', 'honey'):
         exe, args = 'honey', args[1:]
     if exe == 'honey':
+        if args[:1] == ['workflows']:
+            return 'read' if args[1:2] == ['status'] else 'state'
         if args[:1] in (['doctor'], ['status'], ['delusional']) or args[:2] == ['experiment', 'compare']:
             return 'read'
         if len(args) > 1 and args[0] == 'task' and args[1] in TASK_ACTIONS:
@@ -705,6 +707,10 @@ def main(argv):
     p = argparse.ArgumentParser(prog='honey task')
     p.add_argument('action', choices=TASK_ACTIONS)
     local.session_args(p)
+    p.add_argument('--cell', help='run: bind this test to an environment/portal/role')
+    p.add_argument('--for-reply', action='store_true', help='handoff: include the project evidence view')
+    p.add_argument('--facts', choices=['-'], help='handoff: read task-bound observations on stdin')
+    p.add_argument('--remote', action='store_true', help='handoff: read the live GitHub branch and PR')
     p.add_argument('--name', help='immutable checkpoint name')
     p.add_argument('--task-id', help='task amend: the expected task ID')
     p.add_argument('--requirement', help='task amend: the existing ask ID')
@@ -725,6 +731,10 @@ def main(argv):
     command = argv[separator + 1:] if separator < len(argv) else []
     a = p.parse_args(argv[:separator])
     try:
+        if a.cell is not None and a.action != 'run':
+            p.error('--cell requires task run')
+        if (a.for_reply or a.remote or a.facts) and not (a.action == 'handoff' and a.for_reply):
+            p.error('use task handoff --for-reply for workflow options')
         sid = local.session_id(a)
         file = local.session_file(a.agent, sid) if sid or a.action != 'checkpoints' else None
         if a.name is not None and a.action not in ('checkpoint', 'resume'):
@@ -741,7 +751,17 @@ def main(argv):
             p.error('commands are accepted only by task run')
         if a.action == 'handoff':
             from honey import scope
-            view = scope.handoff(local.read_session(file))
+            state = local.read_session(file)
+            view = scope.handoff(state)
+            if a.for_reply:
+                from honey import workflows, workflow_proof
+                facts = workflows.read_input() if a.facts else None
+                view['reply'] = workflow_proof.build(state, view, facts, a.remote)
+                if state.get('task') != local.read_session(file).get('task'):
+                    raise ValueError('task changed while preparing handoff')
+                if not a.json:
+                    print(json.dumps(view['reply'], indent=2))
+                    return 0
             print(json.dumps(view, indent=2) if a.json else scope.markdown(view))
             return 0
         if a.action in ('checkpoint', 'checkpoints', 'resume'):
@@ -773,7 +793,7 @@ def _operate(a, file, command):
             from honey import verification
             if len(a.check) != 1:
                 raise ValueError('Choose exactly one required check')
-            return verification.run(file, a.check[0], command)
+            return verification.run(file, a.check[0], command, cell=a.cell)
         if a.action == 'amend':
             _amend(state, a)
         elif a.action == 'set':

@@ -50,6 +50,12 @@ Work as usual: honey sizes each task and picks the right skill. To steer it, sen
 
 Modes change how much is explained, not how carefully work is done. Sizing, verification and safety apply in every mode.
 
+### Project workflows
+
+Optional [project workflows](docs/workflows.md) recognize ticket reads, local changes, delivery, production checks, reporting, client screening and research. Preview with `honey workflows setup` in a project. Save with `honey workflows setup --apply`. Settings are shared by registered worktrees and both hosts. Each task keeps its own evidence.
+
+Use `honey task handoff --for-reply --json` to see the current test matrix, missing proof and delivery gaps. The agent can prepare private drafts from the same results. No external action follows from enabling a profile. Use `honey workflows disable` to pause it.
+
 ### Automatic task continuity
 
 With working native hooks, Honey records explicit constraints such as “Preserve the public API”, restores them after compaction, and saves recovery scope plus a redacted handoff on Stop, compaction, interrupt and session end. A new session in the same workspace can say **“Continue”** to recover one unfinished task with fresh checks. Fresh requests start fresh; multiple unfinished tasks are reported instead of choosing the latest. No old approvals or proof transfer.

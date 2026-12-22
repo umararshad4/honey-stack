@@ -36,6 +36,9 @@ def main(argv: list) -> int:
 
   status [--agent HOST] [--session ID] [--json]   Inspect one session offline
   delusional on|off|auto|status                   Control its saved overlay
+  workflows gate                                  Preflight an optional job before launch
+  workflows help|evaluate KIND                   Read guidance or evaluate JSON on stdin
+  workflows setup|status|undo|disable|forget      Configure project workflows
   task set|status|verify|run                      Declare scope and record evidence
   task checkpoint|checkpoints|resume|handoff      Save scope or prepare a handoff
   run start|next|status|handoff                   Coordinate workspace steps and checks
@@ -88,6 +91,9 @@ def main(argv: list) -> int:
     if cmd == "ship":
         from honey import ship
         return ship.main(rest)
+    if cmd == "workflows":
+        from honey import workflows
+        return workflows.main(rest)
     if cmd == "task":
         from honey import tasks
         return tasks.main(rest)

@@ -212,8 +212,10 @@ def user_prompt(ctx) -> dict:
     previous_task = (ctx.state.get("task") or {}).get("id")
     from honey import automatic
     resumed, recovered = automatic.recover(ctx, prompt) if org == 'user' else (False, '')
-    if not resumed:
-        tasks.advance(ctx, prompt)
+    from honey import workflow_routes
+    route = workflow_routes.prepare(ctx, prompt) if org == "user" else None
+    if not resumed and not (route and route.get('preserve')):
+        tasks.advance(ctx, prompt, inspect_only=bool(route and route.get("inspect")))
     observe.user_prompt(ctx, prompt, sig, previous_task=previous_task)
     observe.user_skill_mentions(ctx, prompt)
     out = []
@@ -247,6 +249,9 @@ def user_prompt(ctx) -> dict:
         from honey import recall
         recall.note_prompt(ctx.state, prompt)
         automated = automatic.on_prompt(ctx, prompt)
+        workflow = workflow_routes.guide(ctx, route, prompt)
+        if workflow:
+            out.append(workflow)
         restated = _pending_compact(ctx)
         if restated:
             out.append(restated)
@@ -455,6 +460,9 @@ def stop(ctx) -> dict:
     else:
         ctx.state.pop("evidence_gap", None)
     from honey import automatic
+    if ctx.state.get('workflow_turn'):
+        from honey import workflow_routes
+        workflow_routes.finish(ctx, msg)
     automatic.save(ctx)
     automatic.compare(ctx)
     return {}  # a stop is never blocked
