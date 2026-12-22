@@ -54,3 +54,19 @@ The weekly section aggregates counts for enabled projects over the last seven da
 ## Storage
 
 Each project has a separate, locally locked journal under Honey's ignored state directory. Observations are bounded to the most recent 1,500 entries of each kind within 30 days. Expired rows are ignored on read and pruned at the next write. Rows contain hashes, outcome codes, coverage, timestamps and counts. No prompts, URLs, account names, raw snapshots or source data are stored by these evaluators. Forgetting the project clears the journal.
+
+## Optional job launcher
+
+`honey workflows evaluate schedule` remains a simulation. Separately, an external launcher can run `honey workflows gate` **before** each optional job, using the schedule input above with a current, verified `workspace_ok`. The gate uses the machine clock. Pass only a matching provider and opaque account key, and recent terminal results. A launcher may also supply one `window` object with the same provider and account, integer Unix seconds `checked_at` and `reset_at`, and a numeric `remaining`. An exhausted sample is usable for at most five minutes. A more recent successful direct run supersedes the sample.
+
+Enable this in one project with `echo '{"gate":true}' | honey workflows setup --input - --apply`. Repeat with `false` to switch it off. The gate returns 0 for allow, 3 for a skipped wakeup (routing, duplicate, cooldown or exhausted quota), and 2 for a malformed request. A launcher should independently check its workspace, account binding, job identity and enabled state. A skipped wakeup needs no catch-up run. Use an ordinary exit-code check, for example:
+
+```sh
+honey workflows gate < "$observations" && run_optional_search
+```
+
+This command never starts a job or edits a schedule. Only jobs wired to the gate use it. Direct, urgent and unclassified work bypass the quota check. Local operations without a model account still get a routing check. Historical runs and account aliases do not grant permission to start a command.
+
+## Adaptive handoff reminders
+
+Set `{"adaptive":true}` through the same project setup command. With learning and metrics enabled, Honey brings a relevant missing field to the front of the next implementation or delivery checklist when it prompted follow-ups on two distinct handoffs in the past seven days. Only links, push status, screenshots and tests can be promoted. The reminder expires with the observations. It cannot change permissions, exclusions, reporting formats or group membership. Set `adaptive` to false to stop reminders while keeping measurements.

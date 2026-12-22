@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+import time
 import unittest
 from unittest.mock import patch
 
@@ -59,7 +60,10 @@ class Workflows(unittest.TestCase):
 
     def test_routes_scope_and_side_questions(self):
         self.setup_profile()
-        cases = [('Check this PR against the ticket', 'review', 'inspect'),
+        cases = [('Open a PR for the production fix', 'delivery', 'execute'),
+                 ('Create a pull request for the dry-run tool', 'delivery', 'execute'),
+                 ('Check production only, do not open a PR', 'production', 'inspect'),
+                 ('Check this PR against the ticket', 'review', 'inspect'),
                  ('Check production only', 'production', 'inspect'),
                  ('Give me the dry run command for production', 'production', 'inspect'),
                  ('Run the dry run on production', 'production', 'execute'),
@@ -271,6 +275,57 @@ class Workflows(unittest.TestCase):
         self.assertIn('could not load', self.prompt('Read this ticket'))
         self.assertNotIn('could not load', self.prompt('Read this ticket'))
         self.cli('workflows', 'status', error=True)
+
+    def test_adaptive_handoffs_only_promote_repeated_project_gaps(self):
+        from honey import workflow_outcomes as outcomes
+        key = self.setup_profile()['project']
+        for i in range(2):
+            state = {'task': {'id': str(i)}}
+            turn = dict(project=key, task_id=str(i), revision=0, kind='delivery',
+                        delivered_revision=str(i), required=['link', 'tests'])
+            state['workflow_turn'] = turn
+            outcomes.on_stop(state, 'Tests blocked', key)
+            state.pop('workflow_turn')
+            outcomes.on_prompt(state, 'Where is the link?', key)
+        self.assertNotIn('Repeated gaps', self.prompt('Ship this change'))
+        self.setup_profile(adaptive=True)
+        self.assertIn('Repeated gaps — link', self.prompt('Ship this change'))
+        self.assertNotIn('Repeated gaps', self.prompt('Read this ticket'))
+        self.cli('workflows', 'undo')
+        self.assertNotIn('Repeated gaps', self.prompt('Ship this change'))
+
+
+    def test_optional_gate_stops_before_start_and_never_delays_direct_work(self):
+        now = int(time.time())
+        data = dict(candidate=dict(kind='optional', provider='p', account='a', workspace_ok=True),
+                    runs=[dict(at=now-100, kind='direct', run_id='a1', provider='p', account='a', result='limit')])
+
+        def decision(code):
+            cmd = [sys.executable, str(Path(REPO, 'bin/honey')), 'workflows', 'gate']
+            result = subprocess.run(cmd, input=json.dumps(data), cwd=self.cwd, capture_output=True, text=True)
+            self.assertEqual(result.returncode, code, result.stderr)
+            return json.loads(result.stdout)['decision']
+
+        self.setup_profile()
+        self.assertEqual(decision(0), 'allow')
+        self.setup_profile(gate=True)
+        self.assertEqual(decision(3), 'cooldown')
+        data['candidate']['account'] = 'b'
+        self.assertEqual(decision(0), 'allow')
+        data['candidate'].update(account='a', workspace_ok=False)
+        self.assertEqual(decision(3), 'check-routing')
+        data['candidate']['kind'] = 'urgent'
+        self.assertEqual(decision(0), 'allow')
+        data['candidate'].update(kind='optional', workspace_ok=True)
+        data['runs'].append(dict(data['runs'][0], run_id='a2', at=now-20, result='completed'))
+        self.assertEqual(decision(0), 'allow')
+        data['runs'].clear()
+        data['window'] = dict(account='a', provider='p', checked_at=now-30, remaining=0, reset_at=now+3600)
+        self.assertEqual(decision(3), 'exhausted')
+        data['window']['checked_at'] -= 3600
+        self.assertEqual(decision(0), 'allow')
+        self.cli('workflows', 'disable')
+        self.assertEqual(decision(0), 'allow')
 
 
 if __name__ == "__main__":

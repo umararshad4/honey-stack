@@ -36,6 +36,7 @@ def main(argv: list) -> int:
 
   status [--agent HOST] [--session ID] [--json]   Inspect one session offline
   delusional on|off|auto|status                   Control its saved overlay
+  workflows gate                                  Preflight an optional job before launch
   workflows help|evaluate KIND                   Read guidance or evaluate JSON on stdin
   workflows setup|status|undo|disable|forget      Configure project workflows
   task set|status|verify|run                      Declare scope and record evidence

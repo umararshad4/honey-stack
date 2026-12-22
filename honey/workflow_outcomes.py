@@ -166,6 +166,40 @@ def _identity(event):
     return None
 
 
+def gate(data, enabled):
+    """An explicit launcher preflight. Never execute commands from observations."""
+    candidate = data.get('candidate')
+    if not isinstance(candidate, dict):
+        raise ValueError('expected a candidate object')
+    allow = dict(decision='allow', enabled=enabled)
+    if not enabled or candidate.get('kind') != 'optional':
+        return allow
+    now = int(time.time())
+    if candidate.get('workspace_ok') is not True:
+        return dict(decision='check-routing', enabled=True)
+    identity = _identity(candidate)
+    if not identity:
+        return allow
+    runs = data.get('runs', [])
+    replay = _schedule(dict(runs=runs, candidate=dict(candidate, at=now)))
+    if replay['recommendation'] == 'duplicate':
+        return dict(decision='duplicate', enabled=True)
+    until = replay['until']
+    window = data.get('window')
+    if isinstance(window, dict) and _identity(window) == identity:
+        checked, reset = _time(window.get('checked_at')), _time(window.get('reset_at'))
+        # A newer successful direct run supersedes an older cache sample.
+        recovered = any(_identity(r) == identity and r.get('kind') == 'direct'
+                        and r.get('result') == 'completed' and r.get('workspace_ok', True) is True
+                        and checked < r.get('finished_at', r['at']) <= now for r in runs)
+        if (not recovered and now - 300 <= checked <= now < reset
+                and type(window.get('remaining')) in (float, int) and window['remaining'] == 0):
+            if not until:
+                return dict(decision='exhausted', enabled=True, until=min(reset, checked + 300))
+            until = min(until, reset)
+    return dict(decision='cooldown', enabled=True, until=until) if until else allow
+
+
 def _schedule(data):
     """Observe only. A run cannot influence decisions until its terminal event."""
     runs, candidate = data.get('runs'), data.get('candidate')
@@ -340,6 +374,16 @@ def _metrics(rows):
                 excluded=sum(r['outcome'] == 'excluded' for r in rows),
                 unobserved=sum(r['outcome'] == 'unobserved' for r in rows),
                 suggestions=sorted(k for k in _FIELDS if by_field[k] >= 2), pilot=pilot)
+
+
+def focus(project, required):
+    """Promote only known fields missed on distinct recent handoffs in this project."""
+    cutoff = time.time() - 7 * DAY
+    counts = Counter()
+    for row in _read(_file(project))['metrics']:
+        if row['at'] >= cutoff and row['outcome'] == 'handoff':
+            counts.update(k for k, n in row['by_field'].items() if n > 0)
+    return sorted(k for k in required if k in _FIELDS and counts[k] >= 2)
 
 
 def weekly(projects=None):

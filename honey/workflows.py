@@ -20,7 +20,7 @@ GROUPS = {
     'personal': ('profile', 'usage', 'finance'), 'metrics': ('metrics',),
 }
 EVALUATORS = {kind: group for group, kinds in GROUPS.items() if group != 'engineering' for kind in kinds}
-DEFAULTS = dict(enabled=True, groups=list(GROUPS), browser='default', timezone='UTC', lines=1,
+DEFAULTS = dict(enabled=True, adaptive=False, gate=False, groups=list(GROUPS), browser='default', timezone='UTC', lines=1,
                 country='', excluded_countries=[], excluded_companies=[], excluded_employers=[],
                 portals=[], roles=[], environments=['local'])
 
@@ -186,6 +186,7 @@ def main(argv):
         if name == 'setup':
             p.add_argument('--apply', action='store_true', help='save the previewed project preferences')
             p.add_argument('--input', choices=['-'], help='read settings as JSON on stdin')
+    sub.add_parser('gate', help='preflight optional work from stdin before launching')
     for name in ('evaluate', 'help'):
         p = sub.add_parser(name)
         p.add_argument('kind', choices=sorted(EVALUATORS) + (['handoff'] if name == 'help' else []))
@@ -199,6 +200,14 @@ def main(argv):
             with open(os.path.join(paths.REPO, 'docs', guide), encoding='utf8') as f:
                 print(f.read())
             return 0
+        if a.action == 'gate':
+            from honey import workflow_outcomes
+            settings = get(cwd)
+            active = bool(settings.get('enabled') and settings['gate']
+                          and 'automation' in settings['groups'] and automatic.enabled({}))
+            result = workflow_outcomes.gate(read_input(), active)
+            print(json.dumps(result))
+            return 0 if result['decision'] == 'allow' else 3
         if a.action == 'evaluate':
             settings = get(cwd)
             if not (settings.get('enabled') and automatic.enabled({}) and EVALUATORS[a.kind] in settings['groups']):

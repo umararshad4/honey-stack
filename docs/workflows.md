@@ -32,8 +32,8 @@ Setup previews without saving unless given `--apply`. Omitting the input uses de
 | production | [Compare target sets, inspect side effects and prepare one reviewed command](workflow-operations.md) |
 | reports | [Draft tracker updates and daily entries by local date](workflow-operations.md) |
 | access | [Check browser access, builds, installed versions and running copies](workflow-operations.md) |
-| automation | [Compare sync observations and simulate quota decisions](workflow-outcomes.md) |
-| metrics | [Count observed handoffs and repeated requests in the weekly coach report](workflow-outcomes.md) |
+| automation | [Compare sync observations, simulate quotas and gate optional launches](workflow-outcomes.md) |
+| metrics | [Count repeated requests and optionally adapt handoff reminders](workflow-outcomes.md) |
 | business | [Screen leads and prepare a quote](workflow-business.md) |
 | personal | [Compare profiles, usage records and dated finance evidence](workflow-business.md) |
 

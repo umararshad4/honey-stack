@@ -57,7 +57,7 @@ def classify(prompt, previous=None):
         return 'reports'
     # A ticket title or quoted instruction is not an additional user action.
     lead = re.match(r'^(?:please |just |only )*(read|review|check|explain|inspect)\b', body)
-    if lead and re.search(r'\b(?:pr|pull request|ticket|asana|issue)\b', body):
+    if lead and re.search(r'\b(?:pr|pull request|ticket|asana|issue)\b', NEGATED.sub('', body)):
         first = re.split(r'[:.\n]|\b(?:says|about|entitled|titled|called)\b', body, 1)[0]
         follow = re.search(r'\b(?:and|then|also) (?:then )?(?:please )?(.*)', first)
         if not follow or not (BUILD.match(follow[1]) or DELIVERY.match(follow[1])):
@@ -71,6 +71,9 @@ def classify(prompt, previous=None):
             if re.search(r'\b(?:' + pattern + r')\b', body):
                 return kind
     if re.search(r'\b(?:production|prod|dry[ -]run)\b', body):
+        if (not tasks.INSPECT.search(body) and re.match(
+                r'^(?:please )?(?:open|create|raise|update|merge) (?:a |the |this |my )?(?:pr|pull request)\b', actions)):
+            return 'delivery'
         if BUILD.match(actions) and not re.search(r'\b(?:on|in|to|against) prod(?:uction)?\b', actions):
             return 'implementation'
         return 'production'
@@ -207,6 +210,11 @@ def guide(ctx, route, prompt):
         try:
             from honey import workflow_outcomes
             workflow_outcomes.on_prompt(ctx.state, prompt, key)
+            if settings['adaptive'] and kind in ('implementation', 'delivery'):
+                focus = workflow_outcomes.focus(key, required)
+                if focus:
+                    route['hint'] += (' Repeated gaps — ' + ', '.join(focus)
+                                      + '. Include these first if requested or applicable, or explain missing evidence.')
         except ERRORS:
             ctx.state['workflow_metrics_error'] = True
     if not kind:
