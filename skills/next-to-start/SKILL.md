@@ -51,6 +51,8 @@ Done when the run has finalized, the lockfile passes a frozen install and the mi
 
 Read `src/start/REPORT.md` and `src/start/report.json` under the app. Reconcile flagged, dropped and unverified behavior with the original routes. Review generated compatibility modules in `src/start/next/`, image optimization, metadata, rewrites and any deployment scripts still using `.next`.
 
+Check the lockfile diff and install warnings even when the migration reports zero flags. Use the project's dependency audit to identify newly introduced advisories and report the affected dependency paths.
+
 Run the app's typecheck (generate the route tree first), lint, tests and production build. With no scripts, use `npx tsr generate`, `npx tsc --noEmit` and `npx vite build` as applicable. Replay the baseline in dev and against the built server (`node .output/server/index.mjs` for Nitro). Check response codes, sessions, writes and denied requests. Wait for interactive controls before acting. Verify server functions still enforce authorization and keep sensitive errors out of browser responses.
 
 Done when each baseline outcome is accounted for. Report the route count, checks run, remaining flags with file locations and any untested flows. Mark unresolved regressions or missing routes as incomplete.
