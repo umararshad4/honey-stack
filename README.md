@@ -134,7 +134,7 @@ Nothing in the loop blocks. Each hint is added only when its pattern matches.
 | Invoked | Skills |
 |---|---|
 | **Automatic** | `grill` `plan` `execute` `debug` `tdd` `verify` `review` `ship` `deploy` `test-design` `tooling` `database` `perf` `observability` `api-design` `upgrade` `incident` `frontend` `ux-writing` `stageshow` `qa` `security` `docs` |
-| **On demand** | `honey` `rsi` `unslop` `reverse-engineer` `handoff` `prototype` `architecture` `domain` `teach` `write-skill` `principles` `opensrc` `project-verify` `triage` `research` `statechart` `gain` `stretch` `super-animation` `catwalk` |
+| **On demand** | `honey` `rsi` `unslop` `reverse-engineer` `handoff` `prototype` `architecture` `domain` `teach` `write-skill` `principles` `opensrc` `project-verify` `triage` `research` `statechart` `gain` `stretch` `super-animation` `catwalk` `next-to-start` |
 
 For UI work Honey requires every applicable skill in [Batu’s 27 design skills](skills/frontend/references/batu.md). UX writing applies to every build and revamp.
 

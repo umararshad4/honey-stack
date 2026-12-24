@@ -53,6 +53,7 @@ Bugs merge onto the flow at `debug`, which hands its fix to `verify`.
 | Logging, metrics, tracing, error tracking, SLOs, alerting, instrument a service | `observability` |
 | Design or version a REST/GraphQL/gRPC API, error contracts, pagination, idempotency | `api-design` |
 | Safely upgrade dependencies, patch a CVE, handle a breaking change or EOL | `upgrade` |
+| Migrate a Next.js 16 App Router app to TanStack Start with Codemod | `next-to-start` |
 | A production outage: triage, mitigate, roll back, communicate, postmortem | `incident` |
 | A skill misfired or a lesson should stick; improve honey-stack itself | `rsi` |
 | UI design, implementation, fixes, revamps, review or QA | `frontend` and **all** applicable [Batu design skills](../frontend/references/batu.md) are required together |
