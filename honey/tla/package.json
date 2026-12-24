@@ -1,0 +1,7 @@
+{
+  "name": "honey-tla-checker",
+  "private": true,
+  "dependencies": {
+    "tla": "0.0.24"
+  }
+}

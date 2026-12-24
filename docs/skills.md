@@ -4,11 +4,28 @@ Back to the [README](../README.md).
 
 **Flow:** grill → plan → execute → verify → review → ship. Bugs start at **debug**.
 
-**Automatic** (the agent picks them): `grill` · `plan` · `execute` · `debug` · `tdd` · `verify` · `review` · `ship` · `deploy` · `test-design` · `tooling` · `database` · `perf` · `observability` · `api-design` · `upgrade` · `incident` · `frontend` · `ux-writing` · `stageshow` · `qa` · `security` · `docs`
+**Automatic** (the agent picks them): `grill` · `plan` · `execute` · `debug` · `find-bugs` · `tdd` · `verify` · `review` · `ship` · `deploy` · `test-design` · `tooling` · `database` · `perf` · `observability` · `api-design` · `upgrade` · `incident` · `frontend` · `ux-writing` · `stageshow` · `qa` · `security` · `docs`
 
 **On demand** (you call them): `honey` · `rsi` · `unslop` · `reverse-engineer` · `handoff` · `prototype` · `architecture` · `domain` · `teach` · `write-skill` · `principles` · `opensrc` · `project-verify` · `triage` · `research` · `statechart` · `gain` · `stretch` · `super-animation` · `catwalk` · `next-to-start`
 
 Invoke with `/honey:<skill>` in Claude Code or `$<skill>` in Codex.
+
+## Find bugs
+
+Ask `$find-bugs src/queue.ts` in Codex or `/honey:find-bugs src/queue.ts` in Claude Code. Give a behavior instead of a file if useful. For example, “Check whether cancelling a reservation can return stock twice.” With no target, the [skill](../skills/find-bugs/SKILL.md) starts from current changes, existing models or a stateful flow. It can check JS/TS directly, build a small temporary model or use an existing TLA+ spec. It reports the property, assumptions, bounds, coverage gaps, failing steps and suggested corrections. Fixes require authorization.
+
+**React tests.** Ask “Can you test this?” in a React app, run `qa`, or invoke `find-bugs` directly. Honey starts [isolated setup](setup.md#react-tla-for-qa-and-test-requests) and directs the agent to the [React workflow](../skills/find-bugs/references/react-tla.md). The agent chooses a relevant contract, checks the observable behavior and runs the requested app tests. For example, a rewrite can preserve the final value while dropping a visible intermediate update.
+
+Use `honey react-tla -- explain useState --walk` to locate related evidence. Use `honey react-tla -- check --only l5/library-contracts/SelectorStore.alt.cfg` to run a specific reference check. Forwarded commands run in the isolated consumer directory, so use absolute report paths. A passing reference check applies to its stated model or the pinned React 19.3.1 runtime. Confirm findings on the target app and renderer separately.
+
+**Background checks** use the existing native hooks on both hosts. After a JS/TS or TLA+ edit or a model read, Honey can ask the agent to run a focused check with installed tools while continuing its task. This route depends on the host and available tools. Direct invocation also works without hooks and can use the project's `tla` dependency or `npx tla`.
+
+`honey install` automatically provisions [TLA-ts](https://github.com/aidenybai/tla-ts) when Node.js and npm are available. It uses the locked `tla` package in `~/.honey/cache/tla` (or `$HONEY_HOME/cache/tla`). See [setup and troubleshooting](setup.md#tla-ts-for-find-bugs) for the opt-out, retries and plugin-only installs.
+
+- Use `honey doctor` to check detection. With Node on PATH and that copy installed, Honey looks for self-contained `*.tla.ts` models at session start in the workspace root, `models/` and `specs/` (first 128 entries per directory). It also checks self-contained exported JS/TS files after supported edits. Files with imports and specs requiring configuration go through the agent when edited or opened as models.
+- The detached worker checks temporary copies, one at a time per session. It considers up to eight targets per event, skips links, dependencies, common build directories and files over 128 KiB, and limits each run to 30 seconds and 128 KiB of output. It never runs a project-supplied CLI. Session state holds relative filenames, content hashes and status for up to 12 recent files. Raw checker traces stay out of the session record.
+- The next eligible tool event or prompt in the same session brings a candidate to the agent once, if the file still matches. The agent rechecks the original, explains confirmed findings and flags uncertainty. Silence gives no assurance of coverage. A successful model check covers only the stated rules within the explored bounds. Use `security` for broader defensive review.
+- To disable only the automatic checks, set `"find_bugs": false` inside the `automation` object in `~/.honey/config.json`. Setting `automation.enabled` to false or saying `honey off` also pauses scheduling and delivery. Direct skill calls remain available.
 
 ## Required design skills
 

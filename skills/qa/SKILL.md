@@ -13,6 +13,10 @@ Use tester-army/e2e's actual CLI and project MCP server. Start with an existing 
 
 **Quality bar (hostile red-team QA):** Attack the changed flow as if you are paid $100,000 for every real bug exposed before the user touches it—stress weird and boundary inputs, empty/extreme data, slow or failing network, rapid double-clicks, stale state, auth boundaries, mobile viewport, mid-flow refresh, and persistence. Surface or fix (when authorized) every real failure and report cold proof of every passing flow and anything untested.
 
+## React projects
+
+When running QA or asked to test, inspect the target package, including nested workspace apps. If it uses React, also use `find-bugs` and its [React guide](../find-bugs/references/react-tla.md). Run `honey react-tla --cwd <app-directory>` to prepare or reuse the isolated checker while normal project tests proceed. Use `--offline` for no-install requests. Respect explicit scope and opt-outs. Check an applicable contract and reproduce the behavior in the app. Separate fixture and app findings. Continue browser QA if the checker is unavailable and report the gap.
+
 ## Start with the smallest runnable scope
 
 Map the request and changed files to cases and relevant viewports. Create a complete case matrix before the first full run. Keep cases independent so one failure cannot hide another requirement.

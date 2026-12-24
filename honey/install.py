@@ -40,6 +40,7 @@ READ_ONLY_AGENTS = ("planner", "reviewer")
 class Env:
     def __init__(self, home_override=None, only=None):
         self.sandbox = bool(home_override)
+        self.install_tla = not self.sandbox
         h = os.path.abspath(home_override) if home_override else os.path.expanduser("~")
         self.claude = os.path.join(h, ".claude") if self.sandbox else paths.claude_dir()
         self.codex = os.path.join(h, ".codex") if self.sandbox else paths.codex_dir()
@@ -289,6 +290,11 @@ def plan(env: Env) -> list:
         else:
             steps.append({'kind': 'symlink', 'path': link, 'target': target,
                           'summary': f'link {link} → source bin/honey'})
+    if env.install_tla:
+        from honey import tla_install
+        checker = tla_install.plan(env.honey)
+        if checker:
+            steps.append(checker)
     return steps
 
 
@@ -306,6 +312,9 @@ def _write_preserving_mode(fp: str, data: str) -> None:
 def _apply(env: Env, st: dict) -> dict:
     k = st["kind"]
     rec = {k2: v for k2, v in st.items() if k2 not in ("new", "old", "content")}
+    if k == "tla":
+        from honey import tla_install
+        return tla_install.apply(st)
     if k == "cli":
         exe = _cli(st["agent"])
         if not exe:
@@ -386,6 +395,9 @@ def _undo_json(rec: dict) -> str:
 
 def _undo(rec: dict) -> str:
     k = rec["kind"]
+    if k == "tla":
+        from honey import tla_install
+        return tla_install.undo(rec)
     if k == 'instruction_block':
         current = _read(rec['file'])
         if current is None:
@@ -482,7 +494,13 @@ def install(env: Env, dry: bool, yes: bool) -> int:
         if done:  # agent CLIs edit settings.json/config.toml themselves; re-plan file edits against the new state
             steps = [s for s in plan(env) if s["kind"] != "cli"]
         for st in [s for s in steps if s["kind"] != "cli"]:
-            done.append(_apply(env, st))
+            try:
+                done.append(_apply(env, st))
+            except (OSError, RuntimeError, subprocess.TimeoutExpired) as exc:
+                if st["kind"] != "tla":
+                    raise
+                print(f"  warning: TLA-ts setup skipped ({exc}). Rerun honey install to retry.")
+                continue
             print(f"  done: {st['summary']}")
     finally:
         man["actions"].extend(done)
@@ -585,6 +603,8 @@ def main(cmd: str, argv: list) -> int:
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--yes", action="store_true")
     ap.add_argument("--only", choices=["claude", "codex"])
+    if cmd == "install":
+        ap.add_argument("--no-tla", action="store_true", help="skip the optional TLA-ts download for find-bugs")
     ap.add_argument("--home", help="sandbox home dir for a full rehearsal (no agent CLIs are called)")
     ap.add_argument("--purge", action="store_true")
     ap.add_argument("--slim-instructions", action="store_true",
@@ -598,6 +618,8 @@ def main(cmd: str, argv: list) -> int:
     env.slim, env.retire = a.slim_instructions, a.retire_legacy
     env.budget_fraction = a.skill_budget
     if cmd == "install":
+        if a.no_tla:
+            env.install_tla = False
         return install(env, a.dry_run, a.yes)
     if cmd == "uninstall":
         return uninstall(env, a.dry_run, a.yes, a.purge)

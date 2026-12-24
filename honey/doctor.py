@@ -180,6 +180,21 @@ def main(argv: list) -> int:
             stale.append(os.path.basename(os.path.dirname(f)))
     rep.ok(not stale, "skill facts fresh (reviewed <1y)", f"skills with facts >1y old, refresh them: {stale}", warn=True)
 
+    from honey import find_bugs
+    print("Find bugs")
+    rep.ok(os.path.isfile(find_bugs.checker()) and bool(shutil.which("node")),
+           "Node and Honey's TLA-ts checker detected",
+           "optional detached checker missing Node or TLA-ts (see docs/skills.md#find-bugs)", warn=True)
+
+    from honey import react_tla
+    if react_tla.detected(os.getcwd()):
+        if not find_bugs.enabled(react=True):
+            print("     react-tla disabled by automation settings")
+        elif react_tla.ready():
+            print("     react-tla cached for React QA")
+        else:
+            print("     react-tla will be prepared on first React QA or test request (Node.js 22+ and npm)")
+
     print("Browser QA")
     ab = agent_browser()
     rep.ok(bool(ab), f"agent-browser {ab} (qa uses it for live agent-driven checks)",

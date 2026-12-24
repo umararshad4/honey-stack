@@ -43,6 +43,7 @@ def main(argv: list) -> int:
   task checkpoint|checkpoints|resume|handoff      Save scope or prepare a handoff
   run start|next|status|handoff                   Coordinate workspace steps and checks
   experiment compare FILE FILE [FILE ...]         Rank comparable acceptance reports
+  react-tla [--cwd DIR] [--offline] [-- ...]      Prepare or run the React checker
 
   install · uninstall · update · autoupdate · sync · doctor
   bootstrap --agent claude|codex · hook --agent claude|codex · statusline
@@ -59,6 +60,14 @@ def main(argv: list) -> int:
     if cmd in ("status", "delusional"):
         from honey import status
         return status.main(cmd, rest)
+    if cmd == "_find-bugs" and len(rest) == 2:
+        from honey import find_bugs
+        return find_bugs.worker(*rest)
+    if cmd == "react-tla" or (cmd == "_react-tla" and len(rest) == 1):
+        from honey import react_tla
+        if cmd == "_react-tla":
+            return react_tla.main(["--cwd", rest[0]], background=True)
+        return react_tla.main(rest)
     if cmd == "hook":
         agent = rest[rest.index("--agent") + 1] if "--agent" in rest else ("codex" if os.environ.get("PLUGIN_DATA") else "claude")
         from honey import dispatch
