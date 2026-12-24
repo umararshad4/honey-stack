@@ -5,7 +5,7 @@ disable-model-invocation: true
 license: MIT
 metadata:
   reviewed: "2026-12-25"
-  sources: "Dev Agrawal, https://codemod.com/blog/next-to-tanstack-start (2026-12-22), Codemod registry next-to-tanstack-start@0.1.1 README.md (Apache-2.0, modified guidance), Codemod CLI 2.2.1"
+  sources: "Dev Agrawal, https://codemod.com/blog/next-to-tanstack-start (2026-12-22), Codemod registry next-to-tanstack-start@0.1.1 README.md (Apache-2.0, modified guidance), Codemod CLI 2.2.1, TanStack Start React migration guide https://tanstack.com/start/latest/docs/framework/react/migrate-from-next-js"
 ---
 
 # next-to-start
@@ -18,8 +18,11 @@ Work from the lockfile root with Node 22+ and Codemod CLI 2.2.0+. Check the reso
 
 For a monorepo, append `--param app=apps/web` to **both** codemod runs, replacing the example with the selected relative directory. Resolve ambiguity before running. Unattended selection can silently take the first app.
 
+Search the original app and its shared packages before the rewrite. Record each cached function or file, its key, lifetime and invalidating writes. Follow aliases and re-exports. The report can omit these functions even when the generated cache helpers do nothing. If `git grep` exits 1 (no matches), continue to the report.
+
 ```sh
 git status --short
+git grep -nE 'use cache|cacheLife|cacheTag|revalidate(Tag|Path)|updateTag|unstable_cache' -- .
 npx codemod@latest next-to-tanstack-start --param reportOnly=true
 ```
 
@@ -31,7 +34,7 @@ npx codemod@latest workflow status --id "RUN_ID" --format json
 
 Stop on a refusal. Name the blocker and the smallest change that would preserve behavior. Keep protections such as BotID in place until an equivalent is verified. Skipping installation and formatting alone still permits writes.
 
-Done when the target, blockers, uncovered routes and skipped checks are known and the working tree matches its initial state.
+Done when the target, blockers, uncovered routes, cache inventory and skipped checks are known and the working tree matches its initial state.
 
 ## 2. Migrate one app
 
@@ -50,6 +53,8 @@ Done when the run has finalized, the lockfile passes a frozen install and the mi
 ## 3. Verify behavior
 
 Read `src/start/REPORT.md` and `src/start/report.json` under the app. Reconcile flagged, dropped and unverified behavior with the original routes. Review generated compatibility modules in `src/start/next/`, image optimization, metadata, rewrites and any deployment scripts still using `.next`.
+
+Map every cache occurrence to its replacement or document why it can be retired. Verify reuse on repeated reads, expiry and fresh data after a write at the layer that owns the cache. Router invalidation alone leaves server and CDN caches untouched. Treat any unexplained loss of caching or invalidation as an incomplete migration.
 
 Check the lockfile diff and install warnings even when the migration reports zero flags. Use the project's dependency audit to identify newly introduced advisories and report the affected dependency paths.
 
