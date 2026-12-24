@@ -6,7 +6,7 @@ Back to the [README](../README.md).
 
 **Automatic** (the agent picks them): `grill` · `plan` · `execute` · `debug` · `tdd` · `verify` · `review` · `ship` · `deploy` · `test-design` · `tooling` · `database` · `perf` · `observability` · `api-design` · `upgrade` · `incident` · `frontend` · `ux-writing` · `stageshow` · `qa` · `security` · `docs`
 
-**On demand** (you call them): `honey` · `rsi` · `unslop` · `reverse-engineer` · `handoff` · `prototype` · `architecture` · `domain` · `teach` · `write-skill` · `principles` · `opensrc` · `project-verify` · `triage` · `research` · `statechart` · `gain` · `stretch` · `super-animation` · `catwalk`
+**On demand** (you call them): `honey` · `rsi` · `unslop` · `reverse-engineer` · `handoff` · `prototype` · `architecture` · `domain` · `teach` · `write-skill` · `principles` · `opensrc` · `project-verify` · `triage` · `research` · `statechart` · `gain` · `stretch` · `super-animation` · `catwalk` · `next-to-start`
 
 Invoke with `/honey:<skill>` in Claude Code or `$<skill>` in Codex.
 
@@ -19,6 +19,8 @@ Use the [27-skill selection table](../skills/frontend/references/batu.md) on eve
 Every UI build and revamp uses [UX writing](../skills/ux-writing/SKILL.md), including visual updates that retain existing text. Review copy before layout, then check controls, errors, confirmations, loading and empty states in the rendered flow. The skill includes Batuhan Karasakal’s glossary example, copy builders and a dependency-free Node.js checker for supported source files and English locale JSON. Verify unsupported or dynamic text manually.
 
 ## Focused workflows
+
+- **[`next-to-start`](../skills/next-to-start/SKILL.md)** runs the [Next.js 16 App Router migration](https://codemod.com/blog/next-to-tanstack-start) and checks the resulting TanStack Start app against the original. Use `$next-to-start` in Codex or `/honey:next-to-start` in Claude Code. Append the app path in a monorepo, e.g. `$next-to-start apps/web`. Append `preflight only` for a read-only compatibility check.
 
 - **`super-animation`** — Try `$super-animation revamp this` to improve layout, navigation and interactions across the requested UI. It defaults to Light with opaque surfaces, elastic selection and smooth menus. Dark, Liquid Glass and theme switching are opt-in. You can also name a single interaction to refine. The [standalone HTML demo](../skills/super-animation/assets/workspace-demo.html) lets you try all three appearances and 30 component patterns.
 

@@ -1,0 +1,5 @@
+interface:
+  display_name: "next-to-start"
+  short_description: "Migrate Next.js 16 to TanStack Start with Codemod"
+policy:
+  allow_implicit_invocation: false

@@ -10,6 +10,9 @@ Successful main CI automatically versions and publishes releases. Manual release
 
 ## [Unreleased]
 
+### Added
+- `next-to-start` migrates Next.js 16 App Router apps to TanStack Start with Codemod, including monorepo targeting, a read-only preflight and before-and-after checks.
+
 ## [2.10.0] - 2026-12-22
 
 ### Changed
