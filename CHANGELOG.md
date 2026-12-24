@@ -12,6 +12,8 @@ Successful main CI automatically versions and publishes releases. Manual release
 
 ### Added
 - `next-to-start` migrates Next.js 16 App Router apps to TanStack Start with Codemod, including monorepo targeting, a read-only preflight and before-and-after checks.
+- React QA, test requests and `find-bugs` automatically prepare react-tla in a separate cache on first use with Node.js 22+ and npm. App tests and reference checks are reported separately.
+- `find-bugs` checks JavaScript and TypeScript behavior with TLA-ts, suggests fixes and supports background checks on Claude Code and Codex. `honey install` sets up the checker automatically with Node.js and npm. Use `--no-tla` to skip it.
 
 ## [2.10.0] - 2026-12-22
 

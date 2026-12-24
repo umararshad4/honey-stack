@@ -104,6 +104,10 @@ def session_start(ctx) -> dict:
     if updated:
         parts.append(updated)
     from honey import automatic
+    from honey import find_bugs
+    advice = find_bugs.advise(ctx)
+    if advice:
+        parts.append(advice)
     automated = automatic.start(ctx)
     if automated:
         parts.append(automated)
@@ -261,10 +265,19 @@ def user_prompt(ctx) -> dict:
         guidance = runbook.hint(ctx, prompt)
         if guidance:
             out.append(guidance)
+        if ctx.state.get('bug_checks'):
+            from honey import find_bugs
+            advice = find_bugs.advise(ctx)
+            if advice:
+                out.append(advice)
         out.extend(intent.on_prompt(ctx, prompt, sig))
         rules = _matching_rules(ctx, prompt)
         if rules:
             out.append(rules)
+    from honey import react_tla
+    advice = react_tla.guide(ctx, prompt)
+    if advice:
+        out.append(advice)
     observe.mode_delivery(ctx, delivery)
     return hookio.context("UserPromptSubmit", "\n".join(out)) if out else {}
 
@@ -317,6 +330,9 @@ def prompt_expansion(ctx) -> dict:
     if ctx.payload.get("command_source") in ("plugin", "skill", "user", "project", None):
         observe.skill_invoked(ctx, name, "user", "expansion")
         ctx.dirty = True
+        from honey import react_tla
+        if name in react_tla.SKILLS:
+            react_tla.guide(ctx)
     return {}
 
 
@@ -433,6 +449,18 @@ def post_tool(ctx) -> dict:
             restated = _pending_compact(ctx)
             if restated:
                 out = hookio.context("PostToolUse", restated)
+        if not out and (ctx.state.get('bug_checks') or event['kind'] in ('edit', 'read') or is_patch):
+            from honey import find_bugs
+            advice = find_bugs.advise(ctx, event)
+            if advice:
+                out = hookio.context("PostToolUse", advice)
+        if not event['failed'] and event['kind'] == 'skill':
+            from honey import react_tla
+            if event['skill'] in react_tla.SKILLS:
+                advice = react_tla.guide(ctx)
+                if advice:
+                    prior = out.get("hookSpecificOutput", {}).get("additionalContext", "")
+                    out = hookio.context("PostToolUse", (prior + "\n" + advice).strip())
     return out
 
 

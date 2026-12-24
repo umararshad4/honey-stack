@@ -1,0 +1,6 @@
+interface:
+  display_name: "Find bugs"
+  short_description: "Check JS, TypeScript and React with TLA-ts and react-tla"
+  default_prompt: "Use $find-bugs to check this change, explain failing steps and suggest fixes before editing."
+policy:
+  allow_implicit_invocation: true

@@ -41,6 +41,7 @@ Bugs merge onto the flow at `debug`, which hands its fix to `verify`.
 | Multi-file or multi-session work; plan, spec, PRD, tickets | `plan` |
 | "continue", "next", "do the TODOs", "run the plan" | `execute` |
 | Broken, throwing, failing, flaky, slow; a fix that didn't work | `debug` |
+| Check JS/TS logic with TLA-ts, explain a trace or test React behavior with react-tla alongside QA and app tests | `find-bugs` |
 | Writing a feature or fix test-first at an agreed seam | `tdd` |
 | About to say done, fixed, or passing | `verify` |
 | Diff or PR ready for a second look; self-review | `review` |

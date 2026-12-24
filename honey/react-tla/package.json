@@ -1,0 +1,10 @@
+{
+  "name": "honey-react-tla-consumer",
+  "private": true,
+  "dependencies": {
+    "@0no-co/react-tla": "0.0.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "typescript": "6.0.3"
+  }
+}

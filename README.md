@@ -17,7 +17,7 @@ honey-stack combines the best of [Superpowers](https://github.com/obra/superpowe
 
 ## Quick start
 
-Needs Claude Code and/or Codex, `python3` 3.9+ and `git` on macOS, Linux or Windows.
+Needs Claude Code and/or Codex, `python3` 3.9+ and `git` on macOS, Linux or Windows. With Node.js and npm available, `honey install` also sets up TLA-ts for background bug checks. Use `--no-tla` to skip the download.
 
 **1. Install.** This clones the repo and shows a dry run; then run the install command it prints.
 
@@ -133,12 +133,20 @@ Nothing in the loop blocks. Each hint is added only when its pattern matches.
 
 | Invoked | Skills |
 |---|---|
-| **Automatic** | `grill` `plan` `execute` `debug` `tdd` `verify` `review` `ship` `deploy` `test-design` `tooling` `database` `perf` `observability` `api-design` `upgrade` `incident` `frontend` `ux-writing` `stageshow` `qa` `security` `docs` |
+| **Automatic** | `grill` `plan` `execute` `debug` `find-bugs` `tdd` `verify` `review` `ship` `deploy` `test-design` `tooling` `database` `perf` `observability` `api-design` `upgrade` `incident` `frontend` `ux-writing` `stageshow` `qa` `security` `docs` |
 | **On demand** | `honey` `rsi` `unslop` `reverse-engineer` `handoff` `prototype` `architecture` `domain` `teach` `write-skill` `principles` `opensrc` `project-verify` `triage` `research` `statechart` `gain` `stretch` `super-animation` `catwalk` `next-to-start` |
 
 For UI work Honey requires every applicable skill in [Batu’s 27 design skills](skills/frontend/references/batu.md). UX writing applies to every build and revamp.
 
 Call a skill with `/honey:<skill>` in Claude Code or `$<skill>` in Codex. See [docs/skills.md](docs/skills.md) for focused workflows and browser QA.
+
+## Find logic bugs with TLA-ts and react-tla
+
+Try `$find-bugs src/queue.ts` in Codex or `/honey:find-bugs src/queue.ts` in Claude Code. Describe the rule you care about, such as “a retry must never deliver the same job twice.” Honey checks reachable states, explains the steps behind each violation and suggests a regression test and fix.
+
+Native hooks automatically route relevant JS/TS edits to the skill. The [local checker](docs/skills.md#find-bugs) that Honey installs runs self-contained checks in a detached process at startup and after edits. These edit checks use installed tools only.
+
+In React projects, ask “test this component” or invoke `qa` or `find-bugs`. Honey automatically prepares [react-tla](docs/setup.md#react-tla-for-qa-and-test-requests) once with Node.js 22+ and npm. The agent checks the relevant React behavior alongside your app tests. Honey keeps the pinned React runtime in its own cache and leaves your project's dependencies alone.
 
 ## Browser QA with agent-browser
 

@@ -40,6 +40,26 @@ codex plugin marketplace add umararshad4/honey-stack && codex plugin add honey@h
 
 `honey` isn't on PATH here: run it as `python3 <plugin dir>/bin/honey doctor` (same for `uninstall`).
 
+## TLA-ts for find-bugs
+
+The standard `honey install` command includes [background bug checks](skills.md#find-bugs) for both hosts. With Node.js and npm on PATH, it runs `npm ci` using the bundled lockfile and disabled lifecycle scripts, then checks that the CLI starts. Honey keeps the checker in `~/.honey/cache/tla` (under `HONEY_HOME` if configured). It leaves global packages and project dependencies alone.
+
+- Preview the download with `honey install --dry-run`. Use `honey install --no-tla` to skip it. The `--home` rehearsal also skips downloads.
+- Run `honey doctor` to check detection. If Node.js, npm or registry access is unavailable, Honey warns and completes its own setup. Rerun `honey install` to retry or to add the checker to an existing installation. A matching cached version is reused.
+- Plugin-only marketplace commands bypass the Honey installer. For that route, run `npm install --prefix "$HOME/.honey/cache/tla" --ignore-scripts --no-audit --no-fund tla@0.0.24` if you want the detached checker. Adjust the prefix for a custom `HONEY_HOME`.
+- Uninstall restores any previous checker and keeps the replaced files under the Honey cache. A matching copy that was already present stays in place. `--purge` removes all Honey data.
+
+## react-tla for QA and test requests
+
+When a native hook recognizes a test request, `qa` or `find-bugs` in a React workspace, Honey starts preparing [react-tla](https://github.com/kitten/react-tla) in the background. Agents can also start setup from the skill instructions. There is no React download during ordinary Honey installation or on incidental edits.
+
+Honey checks `dependencies`, `devDependencies`, `peerDependencies` and `optionalDependencies` for `react`, `react-dom` or `react-native` in the current directory, `client`, `frontend`, `web` and up to 32 entries each in `apps` and `packages`. For other layouts, target the directory with the app's manifest.
+
+- Node.js 22+ and npm are required for first use. Honey runs locked `npm ci` with lifecycle scripts disabled in a temporary directory. The verified install occupies about 180 MB in `$HONEY_HOME/cache/react-tla-<lock hash>` (by default under `~/.honey`). A new lockfile gets a separate cache. Existing app versions, manifests and lockfiles stay untouched.
+- `honey react-tla --cwd apps/web` prepares or reuses the checker and prints the installed guide, directory, package revision and React source pin. Run this to retry setup. Use `--offline` before `--` to require an existing installation. In plugin-only installs, substitute `python3 <plugin dir>/bin/honey` for `honey`.
+- Set `"react_tla": false` inside the `automation` object in `~/.honey/config.json` to disable React setup and the Honey wrapper. Disabling `automation.find_bugs` or `automation.enabled` also disables this integration. `honey install --no-tla` skips only the install-time JS/TS download.
+- If setup fails, continue the app's tests and report the gap. The [React workflow](../skills/find-bugs/references/react-tla.md) explains when to use runtime conformance, trace replay and bounded models.
+
 ## Activate
 
 - **Claude Code:** start a new session or run `/reload-plugins`.
