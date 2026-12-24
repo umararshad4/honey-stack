@@ -11,9 +11,13 @@ Successful main CI automatically versions and publishes releases. Manual release
 ## [Unreleased]
 
 ### Added
-- `next-to-start` migrates Next.js 16 App Router apps to TanStack Start with Codemod, including monorepo targeting, a read-only preflight and before-and-after checks.
 - React QA, test requests and `find-bugs` automatically prepare react-tla in a separate cache on first use with Node.js 22+ and npm. App tests and reference checks are reported separately.
 - `find-bugs` checks JavaScript and TypeScript behavior with TLA-ts, suggests fixes and supports background checks on Claude Code and Codex. `honey install` sets up the checker automatically with Node.js and npm. Use `--no-tla` to skip it.
+
+## [2.11.0] - 2026-12-24
+
+### Added
+- `next-to-start` migrates Next.js 16 App Router apps to TanStack Start with Codemod, including monorepo targeting, a read-only preflight and before-and-after checks.
 
 ## [2.10.0] - 2026-12-22
 
@@ -472,7 +476,8 @@ Six production-engineering skills, each with current (2026) reference files, dec
   - `/rsi coach`, `/rsi bootstrap`, the upstream radar, a golden suite and holdout sessions
 - `honey install | uninstall | doctor | sync`: dry-run first, recorded in a manifest, fully reversible.
 
-[Unreleased]: https://github.com/umararshad4/honey-stack/compare/v2.10.0...HEAD
+[Unreleased]: https://github.com/umararshad4/honey-stack/compare/v2.11.0...HEAD
+[2.11.0]: https://github.com/umararshad4/honey-stack/compare/v2.10.0...v2.11.0
 [2.10.0]: https://github.com/umararshad4/honey-stack/compare/v2.9.0...v2.10.0
 [2.9.0]: https://github.com/umararshad4/honey-stack/compare/v2.8.0...v2.9.0
 [2.8.0]: https://github.com/umararshad4/honey-stack/compare/v2.7.0...v2.8.0
