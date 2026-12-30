@@ -10,6 +10,9 @@ Successful main CI automatically versions and publishes releases. Manual release
 
 ## [Unreleased]
 
+### Added
+- Run `king-performance` for the 10× Win Hunt. Profile six runtime areas, isolate each fix in its own worktree and rank measured improvements by user impact and risk. Includes the original hunt prompts, stress tests and optional scheduled follow-ups.
+
 ## [2.12.0] - 2026-12-25
 
 ### Added

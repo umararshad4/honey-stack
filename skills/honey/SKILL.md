@@ -79,6 +79,7 @@ Bugs merge onto the flow at `debug`, which hands its fix to `verify`.
 | Qualify issues, deduplicate reports or prepare an actionable agent brief | `triage` |
 | Model a queue, retry or workflow invariant and its counterexamples | `statechart` |
 | See how code runs as a visual script: a node graph of one flow, linked to its source | `catwalk` |
+| Hunt for hidden 10× runtime wins with parallel benchmarks and ranked fixes | `king-performance` |
 | Show honey's measured benchmark gains | `gain` |
 | Moonshot target (100x faster, half the code, every fixed bug as a test) without fake wins | `stretch` |
 | Understand a shipped app, binary, APK or site you don't have source for (authorized) | `reverse-engineer` |

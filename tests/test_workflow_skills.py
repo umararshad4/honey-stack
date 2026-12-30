@@ -5,7 +5,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 ENTRY_POINTS = ("project-verify", "triage", "research", "statechart", "gain", "stretch", "super-animation",
-                "catwalk", "next-to-start")
+                "catwalk", "next-to-start", "king-performance")
 
 
 class WorkflowSkills(unittest.TestCase):
@@ -41,6 +41,22 @@ class WorkflowSkills(unittest.TestCase):
                         continue
                     with self.subTest(source=str(path), target=target):
                         self.assertTrue((path.parent / target.split("#")[0]).exists())
+
+    def test_performance_hunt_keeps_the_brief_and_stall_message_separate(self):
+        folder = ROOT / "skills" / "king-performance"
+        guide = (folder / "SKILL.md").read_text(encoding="utf-8")
+        prompts = (folder / "references" / "prompts.md").read_text(encoding="utf-8")
+        brief, follow_up = re.findall(r"```text\n(.*?)\n```", prompts, re.S)
+        self.assertTrue(brief.startswith("My friend looked at this app"))
+        for phrase in ("No number, no theory.", "its own agent and worktree",
+                       "startup, rendering, network, database, memory, background work",
+                       "huge accounts, slow networks, old devices, a dropped connection",
+                       "10WH (10x Win Hunt)", "high, medium and low for each"):
+            self.assertIn(phrase, brief)
+        self.assertIn("none of them are the one they found", follow_up)
+        self.assertIn("low risk, high win PRs", follow_up)
+        self.assertIn("10WH (10x Win Hunt)", guide)
+        self.assertIn("1–2 hours", guide)
 
     def test_gain_figures_come_from_the_cited_reports(self):
         gain = (ROOT / "skills/gain/SKILL.md").read_text(encoding="utf-8")

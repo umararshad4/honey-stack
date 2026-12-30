@@ -6,9 +6,18 @@ Back to the [README](../README.md).
 
 **Automatic** (the agent picks them): `grill` · `plan` · `execute` · `debug` · `find-bugs` · `tdd` · `verify` · `review` · `ship` · `deploy` · `test-design` · `tooling` · `database` · `perf` · `observability` · `api-design` · `upgrade` · `incident` · `frontend` · `ux-writing` · `stageshow` · `qa` · `security` · `docs`
 
-**On demand** (you call them): `honey` · `rsi` · `unslop` · `reverse-engineer` · `handoff` · `prototype` · `architecture` · `domain` · `teach` · `write-skill` · `principles` · `opensrc` · `project-verify` · `triage` · `research` · `statechart` · `gain` · `stretch` · `super-animation` · `catwalk` · `next-to-start`
+**On demand** (you call them): `honey` · `rsi` · `unslop` · `reverse-engineer` · `handoff` · `prototype` · `architecture` · `domain` · `teach` · `write-skill` · `principles` · `opensrc` · `project-verify` · `triage` · `research` · `statechart` · `gain` · `king-performance` · `stretch` · `super-animation` · `catwalk` · `next-to-start`
 
 Invoke with `/honey:<skill>` in Claude Code or `$<skill>` in Codex.
+
+## King Performance
+
+Invoke `$king-performance` in Codex or `/honey:king-performance` in Claude Code. The [10× Win Hunt](../skills/king-performance/SKILL.md) measures six runtime areas and ranks verified fixes by user impact and risk.
+
+- **Investigate** — `$king-performance profile this app and report only`
+- **Build and publish** — `$king-performance hunt across this repo, use parallel agents and one worktree per fix, file PRs and check every hour for stalls`
+
+The [original brief and follow-up](../skills/king-performance/references/prompts.md) are included. Recurring checks require an explicit request and a host scheduler.
 
 ## Find bugs
 

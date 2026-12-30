@@ -1,0 +1,5 @@
+interface:
+  display_name: "king-performance"
+  short_description: "Hunt for 10× runtime wins and rank measured fixes"
+policy:
+  allow_implicit_invocation: false
