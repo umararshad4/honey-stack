@@ -10,6 +10,8 @@ Successful main CI automatically versions and publishes releases. Manual release
 
 ## [Unreleased]
 
+## [2.13.0] - 2026-12-30
+
 ### Added
 - Run `king-performance` for the 10× Win Hunt. Profile six runtime areas, isolate each fix in its own worktree and rank measured improvements by user impact and risk. Includes the original hunt prompts, stress tests and optional scheduled follow-ups.
 
@@ -481,7 +483,8 @@ Six production-engineering skills, each with current (2026) reference files, dec
   - `/rsi coach`, `/rsi bootstrap`, the upstream radar, a golden suite and holdout sessions
 - `honey install | uninstall | doctor | sync`: dry-run first, recorded in a manifest, fully reversible.
 
-[Unreleased]: https://github.com/umararshad4/honey-stack/compare/v2.12.0...HEAD
+[Unreleased]: https://github.com/umararshad4/honey-stack/compare/v2.13.0...HEAD
+[2.13.0]: https://github.com/umararshad4/honey-stack/compare/v2.12.0...v2.13.0
 [2.12.0]: https://github.com/umararshad4/honey-stack/compare/v2.11.0...v2.12.0
 [2.11.0]: https://github.com/umararshad4/honey-stack/compare/v2.10.0...v2.11.0
 [2.10.0]: https://github.com/umararshad4/honey-stack/compare/v2.9.0...v2.10.0
